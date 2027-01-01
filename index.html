@@ -113,6 +113,15 @@ svg{width:100%;display:block;margin:auto;touch-action:manipulation}
 .quest{padding:8px 9px;border-left:3px solid #9d7745;background:#0f0b08;margin:6px 0;font-size:12px}
 .quest b{color:#e8c98a;display:block;font-size:13px}
 .quest.done{border-left-color:#3c6e47;opacity:.6}
+/* Более сдержанные поверхности в духе Path of Exile: меньше карточных рамок, больше тёмного воздуха. */
+.item-card{border:0;border-left:2px solid color-mix(in srgb,var(--ic,#9c7547) 58%,transparent);box-shadow:none;background:linear-gradient(90deg,rgba(37,27,19,.62),rgba(12,10,8,.16) 72%,transparent);padding:10px 8px}
+.cur-card{border:0;border-bottom:1px solid rgba(139,112,76,.22);background:rgba(9,8,7,.2);padding:7px 5px}
+.eq-slot{border:0;border-left:2px solid rgba(163,128,78,.52);border-bottom:1px solid rgba(163,128,78,.24);background:linear-gradient(90deg,rgba(37,28,20,.46),rgba(8,7,6,.12));box-shadow:none}
+.quest{border:0;border-bottom:1px solid rgba(151,119,78,.28);background:transparent;padding:7px 3px}
+.quest.done{border:0;border-bottom:1px solid rgba(71,119,80,.22)}
+.settings-wrap .item-card{border:0;border-bottom:1px solid rgba(142,111,72,.25);box-shadow:none}
+.town-dialog .quest{border:0;border-bottom:1px solid rgba(166,133,91,.25)}
+.leader-build{border:0;border-top:1px solid #8a6b40;border-bottom:1px solid #8a6b40;box-shadow:none;background:linear-gradient(90deg,rgba(34,27,20,.65),rgba(9,8,7,.24))}
 .gem-slot{width:56px;height:56px;display:grid;place-items:center;font-size:22px;border:2px solid #4a3a20;background:#0c0907;position:relative;cursor:pointer}
 .gem-slot.sel{border-color:#e4bd70;box-shadow:0 0 12px #c9963a55}
 .gem-slot small{position:absolute;bottom:1px;right:3px;font-size:10px;color:#e8c98a}
@@ -2301,9 +2310,9 @@ function drawHUD(now){
   // Камни умений в массивных железных гнёздах с цветной оправой.
   for(let i=0;i<HUD.skills.length;i++){
     const sk=HUD.skills[i],gem=i===5?(S.super?{k:'super_ash',lv:S.super.lv||1}:null):S.gems[i],x=sk.x,y=sk.y,w=sk.w,hh=sk.h;
-    g.save();g.fillStyle='#020202';g.fillRect(x-2,y-2,w+4,hh+4);g.fillStyle='#8c7655';g.fillRect(x,y,w,hh);
-    g.fillStyle='#1b1712';g.fillRect(x+1,y+1,w-2,hh-2);g.fillStyle='#050505';g.fillRect(x+3,y+3,w-6,hh-6);
-    g.fillStyle='#d0b27a';for(const [rx,ry] of [[3,3],[w-3,3],[3,hh-3],[w-3,hh-3]])g.fillRect(x+rx,y+ry,2,2);
+    g.save();g.fillStyle='rgba(2,2,2,.82)';g.fillRect(x-1,y-1,w+2,hh+2);
+    g.fillStyle='#0b0908';g.fillRect(x,y,w,hh);
+    g.strokeStyle=gem&&gem.k?GEMS[gem.k].c+'aa':'#3e3529';g.lineWidth=1;g.strokeRect(x+.5,y+.5,w-1,hh-1);
     if(gem&&gem.k){const G=GEMS[gem.k],cx=x+w/2,cy=y+hh/2;g.fillStyle='#101317';g.fillRect(x+5,y+5,w-10,hh-10);g.fillStyle=G.c;
       g.beginPath();g.moveTo(cx,cy-13);g.lineTo(cx+12,cy-2);g.lineTo(cx+7,cy+12);g.lineTo(cx-7,cy+12);g.lineTo(cx-12,cy-2);g.closePath();g.fill();
       g.fillStyle='#08090b';g.beginPath();g.moveTo(cx,cy-9);g.lineTo(cx+8,cy-1);g.lineTo(cx+4,cy+8);g.lineTo(cx-4,cy+8);g.lineTo(cx-8,cy-1);g.closePath();g.fill();
