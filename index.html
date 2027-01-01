@@ -1003,6 +1003,7 @@ function dropLoot(m){
     }
     // Босс даёт заметную награду, но не заваливает экран добычей.
     spawnDrop(m.x,m.y,'unique','equip');
+    if(m.firstBoss)spawnDrop(m.x+10,m.y,'unique','sup');
     if((zoneDef.tier||0)>=3)spawnDrop(m.x+8,m.y,'rare','equip');
     if((zoneDef.tier||0)>=5)spawnDrop(m.x+6,m.y-8,'magic','gem');
     return;
@@ -2532,21 +2533,29 @@ function renderGems(){
     h+=`</div></div>`;
   });
 
-  // Камни поддержки
+  // Камни поддержки: любой найденный саппорт можно связать с активным камнем.
   h+=`<h2>Камни поддержки (${S.supBag.length})</h2>`;
-  if(!S.supBag.length) h+=`<p>Нет камней поддержки</p>`;
+  if(!S.supBag.length)h+=`<p>Нет камней поддержки. Первый камень поддержки гарантированно выпадает с Хиллока.</p>`;
   S.supBag.forEach((sk,i)=>{
-    const sp=SUPPORTS[sk];
-    h+=`<div class="item-card" style="--ic:#b78cff">
-      <div class="top">
-        <div class="item-ico">✦</div>
-        <div style="flex:1">
-          <b style="color:#b78cff">${esc(sp.n)}</b>
-          <small>${esc(sp.d)}</small>
-        </div>
-      </div>
-    </div>`;
+    const sp=SUPPORTS[sk];if(!sp)return;
+    h+=`<div class="item-card" style="--ic:#b78cff"><div class="top">
+      <div class="item-ico">✦</div><div style="flex:1"><b style="color:#b78cff">${esc(sp.n)}</b><small>${esc(sp.d)}</small></div></div><div class="acts">`;
+    for(let slot=0;slot<5;slot++){
+      const gm=S.gems[slot],links=gm&&gm.k?(gm.sup||[]):[];
+      if(gm&&gm.k&&links.length<2&&!links.includes(sk))h+=`<button onclick="equipSupport(${i},${slot})">Связать · слот ${slot+1}</button>`;
+    }
+    h+=`</div></div>`;
   });
+  h+=`<h2>Активные связи</h2>`;
+  let linked=0;
+  for(let slot=0;slot<5;slot++){
+    const gm=S.gems[slot];if(!gm||!gm.k||(gm.sup||[]).length===0)continue;
+    linked++;
+    h+=`<div class="cur-card" style="margin:5px 0;display:block"><b>${esc(GEMS[gm.k].n)} · слот ${slot+1}</b><div class="acts">`;
+    gm.sup.forEach((sk,i)=>{h+=`<button onclick="removeSupport(${slot},${i})">${esc(SUPPORTS[sk]?.n||sk)} · снять</button>`;});
+    h+=`</div></div>`;
+  }
+  if(!linked)h+=`<p>Камни поддержки не связаны.</p>`;
   h+=`</div>`;
   $('panel').innerHTML=h;
   $('panel').style.display='block';
@@ -2556,7 +2565,7 @@ function chooseStarterGem(k){
   if(!S||!S.starterChoice||!GEMS[k])return;
   const slot=2;
   const old=S.gems[slot];
-  if(old&&old.k)S.gemBag.push({k:old.k,lv:old.lv||1});
+  if(old&&old.k){S.gemBag.push({k:old.k,lv:old.lv||1});(old.sup||[]).forEach(sk=>S.supBag.push(sk));}
   S.gems[slot]={k,lv:1,xp:0,sup:[]};
   S.starterChoice=false;
   sfx('equip');say('Вы выбрали камень: '+GEMS[k].n);
@@ -2566,6 +2575,7 @@ function clearGem(i){
   const g_=S.gems[i];
   if(!g_||!g_.k)return;
   S.gemBag.push({k:g_.k,lv:g_.lv});
+  (g_.sup||[]).forEach(sk=>S.supBag.push(sk));
   S.gems[i]=null;
   saveCur(true);
   renderGems();
@@ -2573,11 +2583,22 @@ function clearGem(i){
 function equipGem(i,slot){
   const gm=S.gemBag[i]; if(!gm)return;
   const old=S.gems[slot];
-  if(old&&old.k) S.gemBag.push({k:old.k,lv:old.lv});
+  if(old&&old.k){S.gemBag.push({k:old.k,lv:old.lv});(old.sup||[]).forEach(sk=>S.supBag.push(sk));}
   S.gemBag.splice(i,1);
   S.gems[slot]={k:gm.k,lv:gm.lv||1,xp:0,sup:[]};
   sfx('equip'); saveCur(true);
   renderGems();
+}
+function equipSupport(index,slot){
+  const sk=S.supBag[index],gm=S.gems[slot];
+  if(!sk||!SUPPORTS[sk]||!gm||!gm.k)return;
+  gm.sup=Array.isArray(gm.sup)?gm.sup:[];
+  if(gm.sup.length>=2||gm.sup.includes(sk)){sfx('deny');return;}
+  gm.sup.push(sk);S.supBag.splice(index,1);sfx('equip');saveCur(true);renderGems();
+}
+function removeSupport(slot,index){
+  const gm=S.gems[slot];if(!gm||!Array.isArray(gm.sup)||!gm.sup[index])return;
+  S.supBag.push(gm.sup.splice(index,1)[0]);sfx('equip');saveCur(true);renderGems();
 }
 
 /* --- Дерево пассивок --- */
