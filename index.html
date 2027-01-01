@@ -707,7 +707,7 @@ const T=32;
 const iso=(x,y)=>[(x-y)*.5,(x+y)*.25];
 let P=null,mobs=[],drops=[],shots=[],fx=[],pt=[],decals=[],dead=[],props=[],chests=[],vendors=[],map=new Set(),goal=null;
 let camX=0,camY=0,shake=0,uid=1,zoneDef=ZONES.twilight;
-let joy=null,tapMove=null,pointerDownPos=null,pointerDragged=false,pendingWorldMove=null,skillTipSlot=-1,skillTipUntil=0,keys={},msg='',msgT=0,paused=true,selectedCur=null,selectedGemSlot=-1,pendingNode=null,deathT=0;
+let joy=null,tapMove=null,pointerDownPos=null,pointerDragged=false,pendingWorldMove=null,pendingShopTarget=null,skillPress=null,skillPressTimer=null,skillTipSlot=-1,skillTipUntil=0,keys={},msg='',msgT=0,paused=true,selectedCur=null,selectedGemSlot=-1,pendingNode=null,deathT=0;
 let gcd=[0,0,0,0,0],dashCd=0,dashIFrames=0,autoFlaskT=0,lastDropT=0,superCd=0,lastWorldTap=0;
 let B={dmg:0,hp:0,mana:0,crit:0,cdr:0,spd:0,leech:0,aoe:0,armor:0,flat:0};
 
@@ -1263,7 +1263,7 @@ function update(dt){
   let dx=(keys.d?1:0)-(keys.a?1:0),dy=(keys.s?1:0)-(keys.w?1:0);if(joy){dx=(joy.x-joy.sx)/34;dy=(joy.y-joy.sy)/34;}
   const raw=Math.min(1,Math.hypot(dx,dy)),moveSpeed=150*(1+(B.spd||0)/100)*(P.buffSpd>0?1.45:1);
   if(keys[' '])doDash();
-  if(raw>.08){const wx=dx/2+dy,wy=dy-dx/2,l=Math.hypot(wx,wy)||1;moveEnt(P,wx/l*moveSpeed*dt,wy/l*moveSpeed*dt);P.step+=dt*11;if(Math.abs(dx)>.1)P.face=dx>0?1:-1;if(!joy)tapMove=null;}
+  if(raw>.08){pendingShopTarget=null;const wx=dx/2+dy,wy=dy-dx/2,l=Math.hypot(wx,wy)||1;moveEnt(P,wx/l*moveSpeed*dt,wy/l*moveSpeed*dt);P.step+=dt*11;if(Math.abs(dx)>.1)P.face=dx>0?1:-1;if(!joy)tapMove=null;}
   else if(tapMove&&!joy){const tx=tapMove.x-P.x,ty=tapMove.y-P.y,dist=Math.hypot(tx,ty);if(dist<8)tapMove=null;else{const vx=tx/(dist||1),vy=ty/(dist||1),oldX=P.x,oldY=P.y;moveEnt(P,vx*moveSpeed*dt,vy*moveSpeed*dt);if(P.x===oldX&&P.y===oldY)tapMove=null;else{P.step+=dt*11;P.face=vx-vy>0?1:-1;}}}
 
   // Авто-фляга: только HP
@@ -1271,7 +1271,7 @@ function update(dt){
     if(S.flasks[0]>0){ useFlask(0); autoFlaskT=.6; }
   }
 
-  for(let i=0;i<5;i++)if(S.gems[i]&&S.gems[i].k)castGem(i);
+  // Камни срабатывают только от отдельного нажатия; удержание не запускает автоповтор.
   basicAttack();
 
   // Подбор дропа
@@ -1315,17 +1315,10 @@ function update(dt){
     }
   }
 
-  // Торговец в городе
-  if(vendors.length && !shopOpen && !shopBlocked){
-    for(const v of vendors){
-      if(Math.hypot(P.x-v.x,P.y-v.y)<44){
-        openShop();
-        break;
-      }
-    }
+  // Торговец открывается только после явного нажатия на прилавок.
+  if(pendingShopTarget&&!shopOpen&&Math.hypot(P.x-pendingShopTarget.x,P.y-pendingShopTarget.y)<62){
+    pendingShopTarget=null;openShop();
   }
-  if(shopOpen&&vendors.length&&Math.hypot(P.x-vendors[0].x,P.y-vendors[0].y)>90)closeShop();
-  if(shopBlocked&&vendors.length&&Math.hypot(P.x-vendors[0].x,P.y-vendors[0].y)>110)shopBlocked=false;
 
   // Враги: разные архетипы требуют разного ответа игрока.
   for(const m of mobs){
@@ -2217,7 +2210,7 @@ function renderSettings(){const m=AU.musicVolume,fx=AU.sfxVolume;let h=`<div cla
   <p>Настройки сохраняются в этом браузере и применяются сразу.</p><h2>Управление</h2><div class="cur-grid"><div class="cur-card">WASD / стрелки — движение</div><div class="cur-card">Клик по земле — идти к точке</div><div class="cur-card">Пробел — рывок</div><div class="cur-card">E — поговорить с жителем рядом</div></div></div>`; $('panel').innerHTML=h;$('panel').style.display='block';panelOpen='settings';}
 try{const mv=Number(localStorage.getItem('ashen_music_volume')),sv=Number(localStorage.getItem('ashen_sfx_volume'));if(Number.isFinite(mv)&&localStorage.getItem('ashen_music_volume')!==null)AU.setMusicVolume(clamp(mv,0,1));if(Number.isFinite(sv)&&localStorage.getItem('ashen_sfx_volume')!==null)AU.setSfxVolume(clamp(sv,0,1));}catch(e){}
 function closePanel(){
-  if(panelOpen==='shop'){shopOpen=false;shopBlocked=true;}
+  if(panelOpen==='shop'){shopOpen=false;shopBlocked=false;pendingShopTarget=null;}
   panelOpen=null;
   paused=false;
   $('panel').style.display='none';
@@ -2710,7 +2703,7 @@ function genShopItems(){
   return arr;
 }
 function openShop(){
-  if(shopBlocked||shopOpen)return;
+  if(shopOpen)return;
   shopItems=genShopItems();
   shopOpen=true;
   paused=true;
@@ -2718,7 +2711,7 @@ function openShop(){
   renderShop();
 }
 function closeShop(){
-  shopOpen=false;shopBlocked=true;
+  shopOpen=false;shopBlocked=false;pendingShopTarget=null;
   paused=false;
   if(panelOpen==='shop'){ panelOpen=null; $('panel').style.display='none'; }
 }
@@ -2816,20 +2809,72 @@ window.addEventListener('keyup',keyUp);
 cv.addEventListener('pointerdown',e=>{
   if(paused||!S||!P)return;
   const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*VW,y=(e.clientY-r.top)/r.height*VH;
-  for(let i=0;i<HUD.skills.length;i++){const sk=HUD.skills[i];if(x>=sk.x&&x<=sk.x+sk.w&&y>=sk.y&&y<=sk.y+sk.h){lastWorldTap=0;showSkillInfo(i);if(i===5){trySuper();return;}if(S.gems[i]&&S.gems[i].k)castGem(i);return;}}
-  for(let i=0;i<FLASKS.length;i++){const fl=HUD.flasks[i];if(x>=fl.x&&x<=fl.x+fl.w&&y>=fl.y&&y<=fl.y+fl.h){lastWorldTap=0;useFlask(i);return;}}
+  // Навык: короткое нажатие = одно применение, удержание = только описание.
+  for(let i=0;i<HUD.skills.length;i++){
+    const sk=HUD.skills[i];
+    if(x>=sk.x&&x<=sk.x+sk.w&&y>=sk.y&&y<=sk.y+sk.h){
+      lastWorldTap=0;skillPress={slot:i,long:false,pointerId:e.pointerId};
+      try{cv.setPointerCapture(e.pointerId);}catch(err){}
+      if(skillPressTimer)clearTimeout(skillPressTimer);
+      skillPressTimer=setTimeout(()=>{
+        if(skillPress&&skillPress.pointerId===e.pointerId){
+          skillPress.long=true;showSkillInfo(i);
+        }
+      },360);
+      return;
+    }
+  }
+  for(let i=0;i<FLASKS.length;i++){
+    const fl=HUD.flasks[i];
+    if(x>=fl.x&&x<=fl.x+fl.w&&y>=fl.y&&y<=fl.y+fl.h){lastWorldTap=0;useFlask(i);return;}
+  }
   if(x<=Math.min(144,VW*.45)&&y>=89&&y<=124){lastWorldTap=0;openPanel('map');return;}
   if(pointsAvail()>0&&x>=VW/2-82&&x<=VW/2+82&&y>=55&&y<=88){lastWorldTap=0;openPanel('tree');return;}
-  if(zoneDef.town){const ox=VW/2-camX,oy=VH/2-camY;const npc=props.filter(p=>p.npc).map(p=>{const q=iso(p.x,p.y);return {p,x:q[0]+ox,y:q[1]+oy};}).find(v=>Math.hypot(x-v.x,y-v.y)<17);
-    if(npc&&Math.hypot(P.x-npc.p.x,P.y-npc.p.y)<78){joy=null;tapMove=null;interactTownNpc(npc.p.npc);return;}}
-  const now=performance.now();if(S.super&&now-lastWorldTap<380){lastWorldTap=0;joy=null;tapMove=null;trySuper();return;}
-  lastWorldTap=now;pointerDownPos={x,y};pointerDragged=false;const sx=x-(VW/2-camX),sy=y-(VH/2-camY);pendingWorldMove={x:sx+2*sy,y:2*sy-sx};joy=null;try{cv.setPointerCapture(e.pointerId);}catch(err){}
+
+  if(zoneDef.town){
+    const ox=VW/2-camX,oy=VH/2-camY;
+    const vendor=vendors.map(p=>{const q=iso(p.x,p.y);return {p,x:q[0]+ox,y:q[1]+oy};})
+      .find(v=>Math.hypot(x-v.x,y-v.y)<17);
+    if(vendor){
+      lastWorldTap=0;joy=null;tapMove={x:vendor.p.x,y:vendor.p.y};pendingShopTarget={x:vendor.p.x,y:vendor.p.y};
+      if(Math.hypot(P.x-vendor.p.x,P.y-vendor.p.y)<62){pendingShopTarget=null;openShop();}
+      else say('Подойди к прилавку, чтобы торговать');
+      return;
+    }
+    const npc=props.filter(p=>p.npc).map(p=>{const q=iso(p.x,p.y);return {p,x:q[0]+ox,y:q[1]+oy};})
+      .find(v=>Math.hypot(x-v.x,y-v.y)<17);
+    if(npc&&Math.hypot(P.x-npc.p.x,P.y-npc.p.y)<78){joy=null;tapMove=null;pendingShopTarget=null;interactTownNpc(npc.p.npc);return;}
+  }
+  const now=performance.now();
+  if(S.super&&now-lastWorldTap<380){lastWorldTap=0;joy=null;tapMove=null;pendingShopTarget=null;trySuper();return;}
+  lastWorldTap=now;pendingShopTarget=null;
+  pointerDownPos={x,y};pointerDragged=false;
+  const sx=x-(VW/2-camX),sy=y-(VH/2-camY);
+  pendingWorldMove={x:sx+2*sy,y:2*sy-sx};joy=null;
+  try{cv.setPointerCapture(e.pointerId);}catch(err){}
 },{passive:false});
-cv.addEventListener('pointermove',e=>{if(!pointerDownPos)return;const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*VW,y=(e.clientY-r.top)/r.height*VH;
-  if(!pointerDragged&&Math.hypot(x-pointerDownPos.x,y-pointerDownPos.y)>7)pointerDragged=true;if(pointerDragged)joy={sx:pointerDownPos.x,sy:pointerDownPos.y,x,y};
+cv.addEventListener('pointermove',e=>{
+  if(!pointerDownPos)return;
+  const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*VW,y=(e.clientY-r.top)/r.height*VH;
+  if(!pointerDragged&&Math.hypot(x-pointerDownPos.x,y-pointerDownPos.y)>7)pointerDragged=true;
+  if(pointerDragged)joy={sx:pointerDownPos.x,sy:pointerDownPos.y,x,y};
 },{passive:false});
-cv.addEventListener('pointerup',()=>{if(pointerDownPos&&!pointerDragged&&pendingWorldMove)tapMove=pendingWorldMove;pointerDownPos=null;pointerDragged=false;pendingWorldMove=null;joy=null;});
-cv.addEventListener('pointercancel',()=>{pointerDownPos=null;pointerDragged=false;pendingWorldMove=null;joy=null;tapMove=null;lastWorldTap=0;});
+cv.addEventListener('pointerup',e=>{
+  if(skillPress&&e.pointerId===skillPress.pointerId){
+    const press=skillPress;skillPress=null;
+    if(skillPressTimer){clearTimeout(skillPressTimer);skillPressTimer=null;}
+    if(press.long){showSkillInfo(press.slot);return;}
+    if(press.slot===5)trySuper();
+    else if(S.gems[press.slot]&&S.gems[press.slot].k)castGem(press.slot);
+    return;
+  }
+  if(pointerDownPos&&!pointerDragged&&pendingWorldMove)tapMove=pendingWorldMove;
+  pointerDownPos=null;pointerDragged=false;pendingWorldMove=null;joy=null;
+});
+cv.addEventListener('pointercancel',()=>{
+  if(skillPressTimer){clearTimeout(skillPressTimer);skillPressTimer=null;}
+  skillPress=null;pointerDownPos=null;pointerDragged=false;pendingWorldMove=null;joy=null;tapMove=null;pendingShopTarget=null;lastWorldTap=0;
+});
 
 /* --- Кнопки меню --- */
 $('bMenu').onclick=()=>openPanel('menu');
