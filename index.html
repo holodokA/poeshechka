@@ -2374,10 +2374,11 @@ function renderMap(){
     ${svg}
     <h2>Задания</h2>`;
   for(const q of QUESTS){
-    const done=S.quests[q.id]?.done;
+    const state=S.quests[q.id]||{},done=!!state.done,accepted=!!state.accepted;
     h+=`<div class="quest${done?' done':''}">
-      <b>${done?'✓ ':''}${q.n}</b>
+      <b>${done?'✓ ':accepted?'◆ ':'○ '}${q.n}</b>
       <span>${q.d}</span>
+      <small style="color:${done?'#80c98b':accepted?'#d6b77a':'#a99b84'}">${done?'Выполнено':accepted?'Принято':'Не принято'}</small>
     </div>`;
   }
   h+=`</div>`;
