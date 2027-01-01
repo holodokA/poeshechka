@@ -642,7 +642,7 @@ const iso=(x,y)=>[(x-y)*.5,(x+y)*.25];
 let P=null,mobs=[],drops=[],shots=[],fx=[],pt=[],decals=[],dead=[],props=[],chests=[],vendors=[],map=new Set(),goal=null;
 let camX=0,camY=0,shake=0,uid=1,zoneDef=ZONES.twilight;
 let joy=null,keys={},msg='',msgT=0,paused=true,selectedCur=null,selectedGemSlot=-1,pendingNode=null,deathT=0;
-let gcd=[0,0,0,0,0],dashCd=0,autoFlaskT=0,lastDropT=0,superCd=0,lastWorldTap=0;
+let gcd=[0,0,0,0,0],dashCd=0,dashIFrames=0,autoFlaskT=0,lastDropT=0,superCd=0,lastWorldTap=0;
 let B={dmg:0,hp:0,mana:0,crit:0,cdr:0,spd:0,leech:0,aoe:0,armor:0,flat:0};
 
 function say(m){ msg=m; msgT=2.5; }
@@ -693,7 +693,7 @@ function spawnMob(kind,x,y,rare){
 }
 function spawnBoss(b,x,y){
   const k=1+(zoneDef.tier||0)*.4;
-  mobs.push({x,y,n:b.n,spr:'boss',hp:Math.round(b.hp*k),max:Math.round(b.hp*k),dmg:b.dmg*k,
+  mobs.push({x,y,n:b.n,spr:'boss',k,hp:Math.round(b.hp*k),max:Math.round(b.hp*k),dmg:b.dmg*k,contactCd:.35,
     xp:Math.round(b.hp*.8),gold:120,boss:true,firstBoss:!!b.firstBoss,r:18,v:32,cd:2,aggro:false,pack:0,flash:0,atk:0,ph:0,slam:0});
 }
 function genWorld(z){
@@ -750,7 +750,7 @@ function genWorld(z){
   if(z.id==='twilight'){
     const cells=Array.from(map).map(key=>key.split(',').map(Number))
       .filter(([a,b])=>Math.hypot(a*T-sx,b*T-sy)>100 && Math.hypot(a*T-ex,b*T-ey)>54);
-    const features=['wreck','driftwood','bones','kelp','driftwood','kelp','bones'];
+    const features=['wreck','wreck','wreck','driftwood','bones','kelp','driftwood','kelp','bones','driftwood','kelp','wreck','bones','driftwood','kelp','driftwood','bones','kelp','wreck','driftwood','kelp','bones','driftwood','wreck'];
     for(let n=0;n<features.length&&cells.length;n++){
       const at=ri(0,cells.length-1),cell=cells.splice(at,1)[0];
       props.push({x:cell[0]*T+rr(-8,8),y:cell[1]*T+rr(-8,8),shoreFeature:features[n],seed:rr(0,100)});
@@ -1071,7 +1071,7 @@ function basicAttack(){
 }
 function hurt(d){
   ensureP();const mx=maxHp();if(!Number.isFinite(Number(P.hp)))P.hp=mx;
-  const incoming=Number(d);if(!Number.isFinite(incoming)||incoming<=0)return;
+  const incoming=Number(d);if(!Number.isFinite(incoming)||incoming<=0||dashIFrames>0)return;
   if(Math.random()<Math.min(.25,(Number(B.spd)||0)/100*1.5))return;
   const arm=(Number(B.armor)||0)/100+(P.buffArm>0?.35:0);
   P.hp=Math.max(0,Math.min(mx,Number(P.hp)-incoming*(1-Math.min(.65,arm))));shake=Math.max(shake,2);
@@ -1089,7 +1089,7 @@ function doDash(){
     if(!floorAt(nx,ny))break;
     P.x=nx;P.y=ny;
   }
-  P.dash=1.2;
+  P.dash=1.2;dashIFrames=.28;
   fx.push({x:P.x,y:P.y,r:16,t:.22,c:'#8fd8ff'});
 }
 function useFlask(i){
@@ -1156,7 +1156,7 @@ function update(dt){
   if(z.town)P.hp=Math.min(maxHp(),P.hp+maxHp()*.12*dt);
   P.buffSpd=Math.max(0,P.buffSpd-dt);
   P.buffArm=Math.max(0,P.buffArm-dt);
-  dashCd=Math.max(0,dashCd-dt);
+  dashCd=Math.max(0,dashCd-dt);dashIFrames=Math.max(0,dashIFrames-dt);
   P.atkCd=Math.max(0,P.atkCd-dt);
   superCd=Math.max(0,superCd-dt);
   P.atk-=dt;P.dash-=dt;
@@ -1246,8 +1246,12 @@ function update(dt){
     }
     m.ph+=dt*8;
     if(!m.ranged||e>115||!see(m,P))moveEnt(m,ex/e*m.v*dt,ey/e*m.v*dt);
-    if(e<m.r+9&&m.atk<=0)m.atk=.4;
-    if(e<m.r+9)hurt(6*m.k*dt*(m.boss?2:m.rare?1.5:1));
+    if(e<m.r+13&&m.contactCd<=0){
+      m.contactCd=m.boss?1.05:m.rare?.85:1.0;m.atk=.28;
+      hurt((Number(m.dmg)||6*(Number(m.k)||1))*(m.boss?1.15:1));
+      if(m.boss)shake=Math.max(shake,4);
+    }
+    if(m.contactCd>0)m.contactCd=Math.max(0,m.contactCd-dt);
     m.cd-=dt;
     if(m.cd<=0&&m.ranged&&e<200&&see(m,P)){
       m.cd=2.4;m.atk=.4;
@@ -1402,7 +1406,19 @@ function draw(){
   const ox=Math.round(VW/2-camX+(Math.random()-.5)*shake);
   const oy=Math.round(VH/2-camY+(Math.random()-.5)*shake);
 
-  g.fillStyle='#030204';g.fillRect(0,0,VW,VH);
+  if(S.zone==='twilight'){
+    const sea=g.createLinearGradient(0,0,0,VH);
+    sea.addColorStop(0,'#101d24');sea.addColorStop(.42,'#172a30');sea.addColorStop(1,'#080e13');
+    g.fillStyle=sea;g.fillRect(0,0,VW,VH);
+    g.save();g.globalAlpha=.24;g.lineWidth=1;
+    for(let n=0;n<18;n++){
+      const yy=((n*31+now*7)%(VH+20))-10;
+      const xx=(n*47+Math.sin(now*.7+n)*18)%VW;
+      g.strokeStyle=n%3===0?'#9ab5b7':'#4c747d';g.beginPath();g.moveTo(xx,yy);
+      g.quadraticCurveTo(xx+12,yy-2,xx+26,yy+Math.sin(now+n)*1.5);g.stroke();
+    }
+    g.restore();
+  }else{g.fillStyle='#030204';g.fillRect(0,0,VW,VH);}
 
   const tiles=getTiles(th);
   const vis=[];
