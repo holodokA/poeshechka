@@ -467,12 +467,19 @@ const CUR={
 const ZONES={
   twilight:{n:'Сумрачное взморье',theme:'strand',tier:0,wp:false,steps:42,mobs:['drowned','crab'],boss:{n:'Хиллок',hp:430,dmg:14,firstBoss:true}},
   watch:{n:'Застава Львиного глаза',theme:'town',tier:0,town:true,wp:true,steps:22,mobs:[],boss:null},
-  coast:{n:'Побережье',theme:'coast',tier:1,wp:true,steps:46,mobs:['drowned','crab','archer'],boss:{n:'Утопленный Владыка',hp:300,dmg:13}},
-  mud:{n:'Илистые низины',theme:'mud',tier:2,wp:true,steps:50,mobs:['zombie','crab','archer'],boss:{n:'Великий Белый Зверь',hp:460,dmg:17}},
-  ledge:{n:'Утёс',theme:'ledge',tier:3,wp:true,steps:52,mobs:['archer','zombie','burning'],boss:null},
-  climb:{n:'Подъём',theme:'climb',tier:4,wp:true,steps:50,mobs:['burning','archer','deep'],boss:null},
-  prison:{n:'Тюрьма',theme:'prison',tier:5,wp:true,steps:54,mobs:['skeleton','archer','deep'],boss:{n:'Смотритель',hp:950,dmg:25}},
-  cavern:{n:'Пещера гнева',theme:'cavern',tier:6,wp:false,steps:58,mobs:['deep','crab'],boss:{n:'Мееривель, Сирена',hp:1600,dmg:33}}
+  coast:{n:'Побережье',theme:'coast',tier:1,wp:true,steps:46,mobs:['drowned','crab','archer'],boss:null},
+  tidal:{n:'Прибрежный остров',theme:'coast',tier:2,wp:true,steps:42,mobs:['crab','drowned'],boss:{n:'Отморозок',hp:390,dmg:16}},
+  mud:{n:'Илистые низины',theme:'mud',tier:2,wp:true,steps:50,mobs:['zombie','crab','archer'],boss:{n:'Илистый грязеспин',hp:460,dmg:17}},
+  fetid:{n:'Смрадная заводь',theme:'mud',tier:3,wp:true,steps:42,mobs:['zombie','deep'],boss:{n:'Кадаврус Осквернитель',hp:560,dmg:19}},
+  submerged:{n:'Сырой проход',theme:'coast',tier:3,wp:true,steps:50,mobs:['deep','crab','drowned'],boss:null},
+  flooded:{n:'Залитый провал',theme:'cavern',tier:4,wp:true,steps:44,mobs:['deep','crab'],boss:{n:'Обитатель глубин',hp:680,dmg:21}},
+  ledge:{n:'Утёс',theme:'ledge',tier:4,wp:true,steps:52,mobs:['archer','zombie','burning'],boss:null},
+  climb:{n:'Подъём',theme:'climb',tier:5,wp:true,steps:50,mobs:['burning','archer','deep'],boss:null},
+  prison:{n:'Тюрьма',theme:'prison',tier:6,wp:true,steps:54,mobs:['skeleton','archer','deep'],boss:{n:'Брутус, Смотритель',hp:1050,dmg:27}},
+  gate:{n:'Врата заключённых',theme:'ledge',tier:7,wp:true,steps:44,mobs:['burning','skeleton'],boss:null},
+  graveyard:{n:'Кладбище кораблей',theme:'coast',tier:8,wp:true,steps:52,mobs:['drowned','skeleton','deep'],boss:{n:'Капитан Фейргрейвс',hp:1150,dmg:28}},
+  wrath:{n:'Пещера гнева',theme:'cavern',tier:9,wp:true,steps:48,mobs:['deep','crab'],boss:null},
+  cavern:{n:'Логово Мервейл',theme:'cavern',tier:10,wp:false,steps:58,mobs:['deep','crab'],boss:{n:'Мервейл, Сирена',hp:1650,dmg:33}}
 };
 const THEMES={
   strand:{base:'#1e1a15',acc:'#8a7858',dark:'#2a241c',wall:'#231f1b',wall2:'#181512'},
@@ -494,13 +501,17 @@ const MOBS={
   skeleton:{n:'Тюремщик',spr:'skeleton',hp:170,dmg:16,xp:52,gold:18}
 };
 const ACT1=[
-  {id:'twilight',x:110,y:300},{id:'watch',x:185,y:335},{id:'coast',x:255,y:295},
-  {id:'mud',x:300,y:235},{id:'ledge',x:258,y:172},{id:'climb',x:195,y:140},
-  {id:'prison',x:132,y:158},{id:'cavern',x:96,y:222}
+  {id:'twilight',x:35,y:300},{id:'watch',x:105,y:330},{id:'coast',x:175,y:285},
+  {id:'tidal',x:235,y:325},{id:'mud',x:245,y:225},{id:'fetid',x:315,y:255},
+  {id:'submerged',x:175,y:180},{id:'flooded',x:95,y:215},{id:'ledge',x:110,y:120},
+  {id:'climb',x:190,y:75},{id:'prison',x:285,y:105},{id:'gate',x:350,y:165},
+  {id:'graveyard',x:325,y:255},{id:'wrath',x:245,y:205},{id:'cavern',x:175,y:255}
 ];
-const ACT1_LINKS=[['twilight','watch'],['watch','coast'],['coast','mud'],['mud','ledge'],
-  ['ledge','climb'],['climb','prison'],['prison','cavern']];
-const ZONE_ORDER=['twilight','watch','coast','mud','ledge','climb','prison','cavern'];
+const ACT1_LINKS=[['twilight','watch'],['watch','coast'],['coast','tidal'],['tidal','mud'],
+  ['mud','fetid'],['mud','submerged'],['submerged','flooded'],['submerged','ledge'],
+  ['ledge','climb'],['climb','prison'],['prison','gate'],['gate','graveyard'],
+  ['graveyard','wrath'],['wrath','cavern']];
+const ZONE_ORDER=['twilight','watch','coast','tidal','mud','fetid','submerged','flooded','ledge','climb','prison','gate','graveyard','wrath','cavern'];
 
 /* ---- Дерево пассивок ---- */
 const BRANCHES=[
@@ -526,10 +537,12 @@ const TREE_REQ={};TREE.forEach(n=>{TREE_REQ[n.id]=n.i>1?n.b+(n.i-1):null;});
 const QUESTS=[
   {id:'q0',n:'Последний прилив',d:'Одолеть Хиллока на Сумрачном взморье',type:'boss',target:'twilight',rw:{xp:180,pts:1,cur:'alch'}},
   {id:'q1',n:'Враг у ворот',d:'Добраться до Логова льва',type:'enter',target:'watch',rw:{xp:120,pts:1}},
-  {id:'q2',n:'Утопленник',d:'Убить Утопленного Владыку на Побережье',type:'boss',target:'coast',rw:{xp:260,pts:1,cur:'alch'}},
-  {id:'q3',n:'Великий Белый Зверь',d:'Убить зверя на Илистых отмелях',type:'boss',target:'mud',rw:{xp:420,pts:1}},
-  {id:'q4',n:'Смотритель',d:'Убить Смотрителя в Тюрьме',type:'boss',target:'prison',rw:{xp:760,pts:1,cur:'chaos'}},
-  {id:'q5',n:'Сирена',d:'Убить Меривель в Пещере гнева',type:'boss',target:'cavern',rw:{xp:1300,pts:2,cur:'exalt'}}
+  {id:'q2',n:'Милосердная миссия',d:'Одолеть Отморозка на Прибрежном острове',type:'boss',target:'tidal',rw:{xp:260,pts:1,cur:'alch'}},
+  {id:'q3',n:'Яйца роа',d:'Пробраться через Илистые низины',type:'enter',target:'mud',rw:{xp:220,pts:1}},
+  {id:'q4',n:'Обитатель глубин',d:'Убить древнего краба в Залитом провале',type:'boss',target:'flooded',rw:{xp:620,pts:1,cur:'chaos'}},
+  {id:'q5',n:'Пленник тюрьмы',d:'Одолеть Брутуса в Тюрьме',type:'boss',target:'prison',rw:{xp:900,pts:1,cur:'chaos'}},
+  {id:'q6',n:'Потерпевший кораблекрушение',d:'Победить капитана Фейргрейвса',type:'boss',target:'graveyard',rw:{xp:1100,pts:1}},
+  {id:'q7',n:'Сирена',d:'Победить Мервейл в её логове',type:'boss',target:'cavern',rw:{xp:1700,pts:2,cur:'exalt'}}
 ];
 
 /* ---- Фляги: ТОЛЬКО 2 ---- */
@@ -552,7 +565,7 @@ function freshState(cls){
 }
 function normState(st){
   if(!st)return;
-  st.tree=st.tree||[];st.inv=st.inv||[];st.cur=st.cur||{};st.gemBag=st.gemBag||[];st.supBag=st.supBag||[];
+  st.tree=Array.isArray(st.tree)?st.tree:[];st.inv=Array.isArray(st.inv)?st.inv:[];st.cur=st.cur||{};st.gemBag=Array.isArray(st.gemBag)?st.gemBag:[];st.supBag=Array.isArray(st.supBag)?st.supBag:[];
   st.eq=st.eq||{weapon:null,armor:null,ring:null,amulet:null};
   st.gems=Array.isArray(st.gems)&&st.gems.length===5?st.gems:[null,null,null,null,null];
   // Фляги: миграция со старого формата
@@ -2160,8 +2173,8 @@ function renderTree(){
     <p>Доступно очков: <b style="color:#ffe04d">${pts}</b></p>
     <div class="row"><button onclick="closePanel()">← Назад в игру</button></div>
     ${svg}
-    <h2>Взятые пассивки (${S.tree.length})</h2>`;
-  if(!S.tree.length) h+=`<p>Пока ничего не взято. Кликай по узлам.</p>`;
+    <h2>Изученные умения (${S.tree.length})</h2>`;
+  if(!S.tree.length) h+=`<p>Пока ничего не изучено. Выбери узел, прочитай его эффект и подтверди вложение очка.</p>`;
   else {
     S.tree.forEach(id=>{
       const n=TREE_MAP[id]; if(!n)return;
