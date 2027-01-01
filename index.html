@@ -630,14 +630,25 @@ const QUESTS=[
   {id:'q8',n:'Грязная работа',d:'Зачистить Смрадную заводь от тварей',type:'clear',target:'fetid',rw:{xp:420,pts:1}}
 ];
 
-/* ---- Пояс из пяти фляг ---- */
+/* ---- Пояс фляг: пять ячеек, редкие варианты добываются и экипируются ---- */
 const FLASKS=[
-  {n:'Большая фляга жизни',short:'Жизнь',c:'#c0392b',k:'hp',heal:.5,ch:3,max:3},
-  {n:'Большая фляга маны',short:'Мана',c:'#2c6eb8',k:'mp',heal:1,ch:3,max:3},
-  {n:'Фляга быстроты',short:'Быстрота',c:'#d0aa45',k:'spd',dur:4,ch:2,max:2},
-  {n:'Гранитная фляга',short:'Броня',c:'#9a8f7a',k:'arm',dur:4,ch:2,max:2},
-  {n:'Малая фляга жизни',short:'Малая жизнь',c:'#8d292b',k:'hp',heal:.3,ch:3,max:3}
+  {id:'life',n:'Большая фляга жизни',short:'Жизнь',c:'#c0392b',k:'hp',heal:.50,ch:3,max:4,rarity:'normal'},
+  {id:'mana',n:'Большая фляга маны',short:'Мана',c:'#2c6eb8',k:'mp',heal:1,ch:3,max:4,rarity:'normal'},
+  {id:'quick',n:'Фляга быстроты',short:'Быстрота',c:'#d0aa45',k:'spd',dur:4,ch:2,max:3,rarity:'normal'},
+  {id:'granite',n:'Гранитная фляга',short:'Броня',c:'#9a8f7a',k:'arm',dur:4,arm:.35,ch:2,max:3,rarity:'normal'},
+  {id:'small_life',n:'Малая фляга жизни',short:'Малая жизнь',c:'#8d292b',k:'hp',heal:.30,ch:3,max:4,rarity:'normal'},
+  {id:'sapphire',n:'Сапфировая фляга',short:'Холод',c:'#54b9e8',k:'arm',dur:6,arm:.48,ch:2,max:3,rarity:'magic',rare:true,desc:'На 6 секунд усиливает защиту от холода.'},
+  {id:'ruby',n:'Рубиновая фляга',short:'Огонь',c:'#d84a37',k:'arm',dur:6,arm:.48,ch:2,max:3,rarity:'magic',rare:true,desc:'На 6 секунд усиливает защиту от огня.'},
+  {id:'topaz',n:'Топазовая фляга',short:'Молния',c:'#c7c75a',k:'arm',dur:6,arm:.48,ch:2,max:3,rarity:'magic',rare:true,desc:'На 6 секунд усиливает защиту от молнии.'},
+  {id:'tide',n:'Фляга морского прилива',short:'Прилив',c:'#a65e91',k:'hp',heal:.72,ch:2,max:3,rarity:'unique',rare:true,desc:'Редкая фляга: восстанавливает 72% здоровья.'}
 ];
+const FLASK_MAP=Object.fromEntries(FLASKS.map(f=>[f.id,f]));
+const FLASK_SLOT_COUNT=5;
+const DEFAULT_FLASK_SLOTS=['life','mana','quick','granite','small_life'];
+function flaskDef(i){
+  const id=S&&Array.isArray(S.flaskSlots)?S.flaskSlots[i]:DEFAULT_FLASK_SLOTS[i];
+  return FLASK_MAP[id]||FLASK_MAP[DEFAULT_FLASK_SLOTS[i]];
+}
 
 /* ============ СОХРАНЕНИЕ ============ */
 const STORE='ashen_poe_v2';
@@ -647,7 +658,7 @@ function freshState(cls){
   const st={cls,lvl:1,xp:0,zone:'twilight',tree:[],qpts:0,quests:{q0:{accepted:true},q1:{accepted:true}},
     gems:[null,null,null,null,null],gemBag:[],supBag:[],starterChoice:true,inv:[],cur:{},
     eq:{weapon:null,armor:null,ring:null,amulet:null},
-    flasks:FLASKS.map(f=>f.ch),wp:{},hp:0,mana:0,kills:0,super:null,t:Date.now()};
+    flaskSlots:DEFAULT_FLASK_SLOTS.slice(),flaskBag:[],flasks:DEFAULT_FLASK_SLOTS.map(id=>FLASK_MAP[id].ch),autoLifeFlask:true,wp:{},hp:0,mana:0,kills:0,super:null,t:Date.now()};
   C.gems.forEach((k,i)=>st.gems[i]={k,lv:1,xp:0,sup:[]});
   return st;
 }
@@ -656,10 +667,15 @@ function normState(st){
   st.tree=Array.isArray(st.tree)?st.tree:[];st.inv=Array.isArray(st.inv)?st.inv:[];st.cur=st.cur||{};st.gemBag=Array.isArray(st.gemBag)?st.gemBag:[];st.supBag=Array.isArray(st.supBag)?st.supBag:[];
   st.eq=st.eq||{weapon:null,armor:null,ring:null,amulet:null};
   st.gems=Array.isArray(st.gems)&&st.gems.length===5?st.gems:[null,null,null,null,null];
-  // Фляги: миграция со старого формата
-  if(!Array.isArray(st.flasks)) st.flasks=FLASKS.map(f=>f.ch);
-  st.flasks=st.flasks.slice(0,FLASKS.length);
-  while(st.flasks.length<FLASKS.length) st.flasks.push(FLASKS[st.flasks.length].ch);
+  // Миграция старого пояса: сохраняем заряды и выдаём пять стартовых фляг.
+  if(!Array.isArray(st.flaskSlots)||st.flaskSlots.length!==FLASK_SLOT_COUNT)st.flaskSlots=DEFAULT_FLASK_SLOTS.slice();
+  st.flaskSlots=st.flaskSlots.slice(0,FLASK_SLOT_COUNT).map((id,i)=>FLASK_MAP[id]?id:DEFAULT_FLASK_SLOTS[i]);
+  st.flaskBag=Array.isArray(st.flaskBag)?st.flaskBag.filter(id=>FLASK_MAP[id]):[];
+  if(!Array.isArray(st.flasks))st.flasks=DEFAULT_FLASK_SLOTS.map(id=>FLASK_MAP[id].ch);
+  st.flasks=st.flasks.slice(0,FLASK_SLOT_COUNT);
+  while(st.flasks.length<FLASK_SLOT_COUNT)st.flasks.push(FLASK_MAP[st.flaskSlots[st.flasks.length]].ch);
+  for(let i=0;i<FLASK_SLOT_COUNT;i++)st.flasks[i]=clamp(Number(st.flasks[i])||0,0,FLASK_MAP[st.flaskSlots[i]].max);
+  if(typeof st.autoLifeFlask!=='boolean')st.autoLifeFlask=true;
   st.wp=st.wp||{};st.quests=st.quests||{};st.qpts=st.qpts||0;
   for(const id of ['q0','q1'])if(!st.quests[id])st.quests[id]={accepted:true};
   if(!CLASSES[st.cls])st.cls='marauder';
