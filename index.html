@@ -2883,7 +2883,7 @@ $('bInv').onclick=()=>openPanel('inv');
 $('bGems').onclick=()=>openPanel('gems');
 $('bTree').onclick=()=>openPanel('tree');
 $('bMap').onclick=()=>openPanel('map');
-$('bRanks').onclick=()=>{openPanel('ranks');loadLeaderboard();};
+$('bRanks').onclick=()=>{if(panelOpen==='ranks'){closePanel();return;}openPanel('ranks');loadLeaderboard();};
 
 /* ============ ИГРОВОЙ ЦИКЛ ============ */
 let lastT=performance.now();
