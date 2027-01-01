@@ -427,10 +427,13 @@ const GEMS={
   frostbolt:{n:'Ледяная стрела',t:'shot',dmg:18,cd:.9,mana:6,c:'#8fd8ff',scale:'int',ico:'❄'},
   arc:{n:'Цепная молния',t:'chain',dmg:15,cd:1.0,mana:6,c:'#8fd8ff',scale:'int',ico:'⚡'},
   lightning_strike:{n:'Удар молнии',t:'melee',dmg:19,cd:1.0,mana:4,c:'#ffe04d',scale:'agi',ico:'⚡'},
+  poison_arrow:{n:'Ядовитая стрела',t:'shot',dmg:17,cd:.85,mana:5,c:'#75c66b',scale:'agi',ico:'☠'},
+  molten_burst:{n:'Плавящий взрыв',t:'nova',dmg:19,cd:1.55,mana:7,c:'#ff7838',scale:'str',ico:'♨'},
+  storm_burst:{n:'Грозовой разряд',t:'chain',dmg:17,cd:1.15,mana:7,c:'#8fd8ff',scale:'int',ico:'ϟ'},
   super_ash:{n:'Пепельный Разлом',t:'nova',dmg:85,cd:9,mana:20,c:'#ff5e2a',scale:'str',ico:'💥'}
 };
 const GSND={ground_slam:'thorn',cleave:'blade',double_strike:'blade',burning_arrow:'ember',rain_of_arrows:'thorn',
-  fireball:'ember',ice_nova:'frost',frostbolt:'frost',arc:'storm',lightning_strike:'storm',super_ash:'drop_unique'};
+  fireball:'ember',ice_nova:'frost',frostbolt:'frost',arc:'storm',lightning_strike:'storm',poison_arrow:'thorn',molten_burst:'ember',storm_burst:'storm',super_ash:'drop_unique'};
 const SUPPORTS={
   multi:{n:'Раскол',d:'+1 снаряд/цель, урон −20%'},
   power:{n:'Жестокость',d:'+35% урона'},
@@ -568,7 +571,7 @@ let CHARS=[],CUR_ID=null,S=null,newCls='marauder';
 function freshState(cls){
   const C=CLASSES[cls];
   const st={cls,lvl:1,xp:0,zone:'twilight',tree:[],qpts:0,quests:{},
-    gems:[null,null,null,null,null],gemBag:[],supBag:[],inv:[],cur:{},
+    gems:[null,null,null,null,null],gemBag:[],supBag:[],starterChoice:true,inv:[],cur:{},
     eq:{weapon:null,armor:null,ring:null,amulet:null},
     flasks:FLASKS.map(f=>f.ch),wp:{},hp:0,mana:0,kills:0,super:null,t:Date.now()};
   C.gems.forEach((k,i)=>st.gems[i]={k,lv:1,xp:0,sup:[]});
@@ -593,6 +596,7 @@ function normState(st){
   st.hp=Number.isFinite(Number(st.hp))?Math.max(0,Number(st.hp)):0;
   st.mana=Number.isFinite(Number(st.mana))?Math.max(0,Number(st.mana)):0;
   st.super=st.super||null;
+  if(typeof st.starterChoice!=='boolean')st.starterChoice=false;
   const cleanItem=it=>{
     if(!it||typeof it!=='object')return;
     if(!RAR[it.rarity])it.rarity='normal';
@@ -906,8 +910,8 @@ function dropLoot(m){
   if(Math.random()<normalChance)spawnDrop(m.x,m.y,'normal');
   if(Math.random()<magicChance)spawnDrop(m.x+5,m.y,'magic');
   if(Math.random()<rareChance)spawnDrop(m.x-5,m.y,'rare');
-  if(Math.random()<Math.min(.07,.015+tier*.005))spawnDrop(m.x,m.y+5,'rare','cur');
-  if(Math.random()<.002+tier*.0008)spawnDrop(m.x,m.y-5,'unique','sup');
+  if(Math.random()<Math.min(.035,.006+tier*.002))spawnDrop(m.x,m.y+5,'rare','cur');
+  if(Math.random()<.00025+tier*.00015)spawnDrop(m.x,m.y-5,'unique','sup');
 }
 
 /* ============ БОЙ ============ */
@@ -1201,7 +1205,7 @@ function update(dt){
   for(const ch of chests){
     if(!ch.open&&Math.hypot(P.x-ch.x,P.y-ch.y)<22){
       ch.open=true;
-      spawnDrop(ch.x,ch.y,Math.random()<.4?'rare':'magic');
+      spawnDrop(ch.x,ch.y,Math.random()<.12?'rare':'magic');
       S.xp+=18;say('Сундук открыт');saveCur();
     }
   }
@@ -2062,6 +2066,7 @@ function renderGems(){
   let h=`<div class="wrap">
     <h1>💎 Камни умений</h1>
     <div class="row"><button onclick="closePanel()">← Назад в игру</button></div>
+    ${S.starterChoice?`<div class="item-card" style="border:1px solid #c9963a;margin:12px 0"><h2>Первый выбор изгнанника</h2><p>До встречи с Хиллоком выбери третий камень. Его можно заменить в любой момент, установив другой камень в слот хотбара.</p><div class="acts">${['poison_arrow','molten_burst','storm_burst'].map(k=>{const x=GEMS[k];return `<button onclick="chooseStarterGem('${k}')" style="border-color:${x.c};color:${x.c}">${x.ico} ${x.n}<small style="display:block">${x.t} · урон ${x.dmg} · КД ${x.cd}s · мана ${x.mana}</small></button>`}).join('')}</div></div>`:''}
     <h2>Активные (хотбар)</h2>
     <div class="hotbar-row">`;
   for(let i=0;i<5;i++){
@@ -2118,6 +2123,16 @@ function renderGems(){
   $('panel').innerHTML=h;
   $('panel').style.display='block';
   panelOpen='gems';
+}
+function chooseStarterGem(k){
+  if(!S||!S.starterChoice||!GEMS[k])return;
+  const slot=2;
+  const old=S.gems[slot];
+  if(old&&old.k)S.gemBag.push({k:old.k,lv:old.lv||1});
+  S.gems[slot]={k,lv:1,xp:0,sup:[]};
+  S.starterChoice=false;
+  sfx('equip');say('Вы выбрали камень: '+GEMS[k].n);
+  saveCur(true);renderGems();
 }
 function clearGem(i){
   const g_=S.gems[i];
