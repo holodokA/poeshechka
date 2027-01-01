@@ -14,8 +14,9 @@ html,body{height:100%;overflow:hidden;background:#040305;color:#e3dac7;font:15px
 body{letter-spacing:.01em}
 button,input{font-family:inherit;line-height:1.25;font-synthesis:none}
 canvas#c{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges;touch-action:none;z-index:1}
-#top{position:fixed;top:calc(6px + env(safe-area-inset-top));left:6px;display:flex;gap:5px;z-index:6}
-#top button{width:42px;height:42px;min-width:42px;padding:0;font-size:19px;display:grid;place-items:center;border-radius:3px}
+#top{position:fixed;top:calc(8px + env(safe-area-inset-top));left:8px;display:flex;gap:4px;z-index:6;padding:4px 6px;background:linear-gradient(180deg,rgba(22,18,14,.94),rgba(5,5,5,.94));border:1px solid #65513a;box-shadow:0 2px 8px #000b,inset 0 1px #b49a6b55;clip-path:polygon(0 0,calc(100% - 7px) 0,100% 7px,100% 100%,7px 100%,0 calc(100% - 7px))}
+#top button{width:34px;height:34px;min-width:34px;padding:0;font-size:16px;display:grid;place-items:center;border-radius:1px;background:linear-gradient(145deg,#29251e,#0b0b0a);border:1px solid #786344;box-shadow:inset 0 0 0 1px #000,0 1px 2px #000;color:#c8b58c}
+#top button.on{border-color:#d6b66e;color:#ffe4a0;background:linear-gradient(145deg,#4b3822,#17100a)}
 button{font:600 15px 'Inter',Arial,sans-serif;color:#e8d7b4;background:linear-gradient(180deg,#3d2c1a 0%,#28190f 48%,#140d08 100%);
  border:1px solid #7a5c33;border-radius:2px;padding:9px 8px;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,220,150,.14),inset 0 -1px 0 rgba(0,0,0,.5),0 2px 0 #050303;text-shadow:0 1px 2px #000}
 button:active{transform:translateY(1px)}
@@ -1826,31 +1827,28 @@ function drawHUD(now){
   g.textAlign='left';
   g.fillText(zoneDef.n,bx+4,by+bh+21);
 
-  // Hotbar skills + Пепельный Разлом
+  // Hotbar: forged iron frames, dark sockets and gem-like skill icons.
   for(let i=0;i<HUD.skills.length;i++){
-    const sk=HUD.skills[i];
-    const gem=i===5?(S.super?{k:'super_ash',lv:S.super.lv||1}:null):S.gems[i];
-    g.fillStyle='#1a120e';g.fillRect(sk.x,sk.y,sk.w,sk.h);
+    const sk=HUD.skills[i],gem=i===5?(S.super?{k:'super_ash',lv:S.super.lv||1}:null):S.gems[i];
+    const x=sk.x,y=sk.y,w=sk.w,hh=sk.h;
+    g.save();g.shadowColor='#000';g.shadowBlur=5;g.fillStyle='#050505';g.fillRect(x-1,y-1,w+2,hh+2);g.shadowBlur=0;
+    const metal=g.createLinearGradient(x,y,x+w,y+hh);
+    metal.addColorStop(0,'#9b8763');metal.addColorStop(.18,'#3b3022');metal.addColorStop(.52,'#171512');metal.addColorStop(1,'#776044');
+    g.fillStyle=metal;g.fillRect(x,y,w,hh);g.strokeStyle='#090807';g.lineWidth=1;g.strokeRect(x+1,y+1,w-2,hh-2);
+    g.fillStyle='#08090b';g.fillRect(x+3,y+3,w-6,hh-6);
     if(gem&&gem.k){
-      const G=GEMS[gem.k];
-      g.fillStyle=G.c+'33';g.fillRect(sk.x+1,sk.y+1,sk.w-2,sk.h-2);
-      g.font='17px monospace';g.textAlign='center';g.textBaseline='middle';
-      g.fillStyle=G.c;
-      g.fillText(G.ico,sk.x+sk.w/2,sk.y+sk.h/2+1);
-      g.font='700 7px "Inter",Arial,sans-serif';g.fillStyle='#fff';
-      g.fillText(gem.lv,sk.x+sk.w-3,sk.y+sk.h-3);
-      if(gcd[i]>0){
-        const cdMax=G.cd, r=Math.min(1,gcd[i]/cdMax);
-        g.fillStyle='rgba(0,0,0,0.72)';
-        g.fillRect(sk.x,sk.y,sk.w,sk.h*r);
-        g.font='700 9px "Inter",Arial,sans-serif';g.fillStyle='#fff';
-        g.fillText(gcd[i].toFixed(1),sk.x+sk.w/2,sk.y+sk.h/2);
-      }
-    } else {
-      g.font='10px monospace';g.fillStyle='#444';g.textAlign='center';g.textBaseline='middle';
-      g.fillText('·',sk.x+sk.w/2,sk.y+sk.h/2);
-    }
-    g.strokeStyle='#5b4429';g.lineWidth=1;g.strokeRect(sk.x+.5,sk.y+.5,sk.w-1,sk.h-1);
+      const G=GEMS[gem.k],glow=g.createRadialGradient(x+w/2,y+hh/2,1,x+w/2,y+hh/2,w*.65);
+      glow.addColorStop(0,G.c+'66');glow.addColorStop(1,'#08090b');g.fillStyle=glow;g.fillRect(x+3,y+3,w-6,hh-6);
+      g.beginPath();g.arc(x+w/2,y+hh/2,10,0,Math.PI*2);g.fillStyle='#090b0d';g.fill();
+      g.strokeStyle=G.c+'aa';g.lineWidth=1;g.stroke();
+      g.font='18px "Inter",Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';g.shadowColor=G.c;g.shadowBlur=7;g.fillStyle=G.c;g.fillText(G.ico,x+w/2,y+hh/2+1);g.shadowBlur=0;
+      g.font='700 7px "Inter",Arial,sans-serif';g.textAlign='right';g.textBaseline='bottom';g.fillStyle='#f0d7a2';g.fillText(gem.lv,x+w-4,y+hh-3);
+      if(gcd[i]>0){const ratio=clamp(gcd[i]/G.cd,0,1);g.fillStyle='rgba(0,0,0,.68)';g.fillRect(x+2,y+2,w-4,hh-4);
+        g.beginPath();g.moveTo(x+w/2,y+hh/2);g.arc(x+w/2,y+hh/2,15,-Math.PI/2,-Math.PI/2+Math.PI*2*ratio);g.closePath();g.fillStyle='rgba(0,0,0,.42)';g.fill();
+        g.font='700 9px "Inter",Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fff';g.fillText(gcd[i].toFixed(1),x+w/2,y+hh/2);}
+    }else{g.strokeStyle='#4b4336';g.lineWidth=1;g.beginPath();g.arc(x+w/2,y+hh/2,8,0,Math.PI*2);g.stroke();g.font='12px serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#554b3c';g.fillText('◇',x+w/2,y+hh/2);}
+    g.fillStyle='#b49a6b';for(const [dx,dy] of [[3,3],[w-3,3],[3,hh-3],[w-3,hh-3]]){g.beginPath();g.arc(x+dx,y+dy,1,0,7);g.fill();}
+    g.strokeStyle='#b79a65';g.globalAlpha=.6;g.beginPath();g.moveTo(x+4,y+hh-1);g.lineTo(x+w-4,y+hh-1);g.stroke();g.restore();
   }
 
   // Стеклянные фляги с цветной жидкостью.
@@ -2554,10 +2552,11 @@ cv.addEventListener('pointerdown',e=>{
       return;
     }
   }
-  // В Заставе касание рядом с жителем открывает его диалог — удобно на телефоне.
+  // Диалог открывается только при касании самого спрайта NPC; земля рядом остаётся командой движения.
   if(zoneDef.town){
-    const npc=props.find(p=>p.npc&&Math.hypot(P.x-p.x,P.y-p.y)<58);
-    if(npc){interactTownNpc(npc.npc);return;}
+    const ox=VW/2-camX,oy=VH/2-camY;
+    const npc=props.filter(p=>p.npc).map(p=>{const q=iso(p.x,p.y);return {p,x:q[0]+ox,y:q[1]+oy};}).find(v=>Math.hypot(x-v.x,y-v.y)<19);
+    if(npc&&Math.hypot(P.x-npc.p.x,P.y-npc.p.y)<78){joy=null;interactTownNpc(npc.p.npc);return;}
   }
   // После победы над боссом двойной тап по миру активирует Пепельный Разлом.
   const now=performance.now();
