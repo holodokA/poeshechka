@@ -1224,7 +1224,7 @@ function update(dt){
     }
   }
   if(shopOpen&&vendors.length&&Math.hypot(P.x-vendors[0].x,P.y-vendors[0].y)>90)closeShop();
-  if(shopBlocked&&vendors.length&&Math.hypot(P.x-vendors[0].x,P.y-vendors[0].y)>70)shopBlocked=false;
+  if(shopBlocked&&vendors.length&&Math.hypot(P.x-vendors[0].x,P.y-vendors[0].y)>110)shopBlocked=false;
 
   // Враги
   for(const m of mobs){
@@ -1733,7 +1733,7 @@ function drawHUD(now){
 
   g.font='700 9px "Inter",Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';
   g.fillStyle='#000';g.fillText(Math.round(hpNow)+'/'+maxHp(),hc.x+1,hc.y+1);
-  g.fillStyle='#ffe9d8';g.fillText(Math.round(P.hp)+'/'+maxHp(),hc.x,hc.y);
+  g.fillStyle='#ffe9d8';g.fillText(Math.round(hpNow)+'/'+maxHp(),hc.x,hc.y);
   g.fillStyle='#000';g.fillText(Math.round(mpNow)+'/'+maxMana(),mc.x+1,mc.y+1);
   g.fillStyle='#d8e8ff';g.fillText(Math.round(P.mana)+'/'+maxMana(),mc.x,mc.y);
 
