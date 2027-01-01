@@ -354,7 +354,7 @@ const PAL={k:'#080606',d:'#181210',g:'#2e2722',m:'#524840',h:'#8a7d6e',s:'#b88c6
 function mkSpr(rows){
   const h=rows.length,w=rows[0].length,c=document.createElement('canvas');c.width=w;c.height=h;
   const x=c.getContext('2d');
-  for(let r=0;r<h;r++)for(let i=0;i<w;i++){const ch=rows[r][i];if(ch==='.'||ch===' ')continue;x.fillStyle=PAL[ch]||'#fff';x.fillRect(i,r,1,1);}
+  for(let r=0;r<h;r++)for(let i=0;i<w;i++){const ch=rows[r][i]||'.';if(ch==='.'||ch===' ')continue;x.fillStyle=PAL[ch]||'#fff';x.fillRect(i,r,1,1);}
   return c;
 }
 function tintSpr(spr,color,a){
