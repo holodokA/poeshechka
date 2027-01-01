@@ -1834,6 +1834,27 @@ function drawHUD(now){
   g.textAlign='left';
   g.fillText(zoneDef.n,bx+4,by+bh+21);
 
+  // Активное задание остаётся на экране, а не теряется внутри карты.
+  const activeQuest=QUESTS.find(q=>S.quests[q.id]&&S.quests[q.id].accepted&&!S.quests[q.id].done);
+  const qx=6,qy=89,qw=Math.min(138,VW*.43),qh=33;
+  g.fillStyle='rgba(5,5,5,.80)';g.fillRect(qx,qy,qw,qh);
+  g.strokeStyle='#8e7045';g.strokeRect(qx+.5,qy+.5,qw-1,qh-1);
+  g.font='700 7px "Inter",Arial,sans-serif';g.textAlign='left';g.textBaseline='top';g.fillStyle='#d7b778';
+  g.fillText(activeQuest?'ЖУРНАЛ ЗАДАНИЙ':'ЖУРНАЛ · ПУСТО',qx+5,qy+4);
+  if(activeQuest){
+    g.fillStyle='#f0dfbf';g.fillText(activeQuest.n,qx+5,qy+14,qw-10);
+    g.fillStyle='#9f9279';g.fillText(activeQuest.d,qx+5,qy+23,qw-10);
+  }
+
+  // Постоянный сигнал о доступном очке: нажатием открывается древо пассивок.
+  if(pointsAvail()>0){
+    const uw=Math.min(154,VW*.48),ux=VW/2-uw/2,uy=58,uh=25;
+    g.fillStyle='rgba(15,10,5,.92)';g.fillRect(ux,uy,uw,uh);
+    g.strokeStyle='#e2bd73';g.lineWidth=1.5;g.strokeRect(ux+.5,uy+.5,uw-1,uh-1);
+    g.font='700 8px "Inter",Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#ffe2a0';
+    g.fillText('✦ БИЛД ДОСТУПЕН · '+pointsAvail()+' ОЧК.',VW/2,uy+uh/2);
+  }
+
   // Hotbar: forged iron frames, dark sockets and gem-like skill icons.
   for(let i=0;i<HUD.skills.length;i++){
     const sk=HUD.skills[i],gem=i===5?(S.super?{k:'super_ash',lv:S.super.lv||1}:null):S.gems[i];
