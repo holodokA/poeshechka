@@ -40,7 +40,10 @@ p{color:#a2967c;margin:4px 0;font-size:13px}
 .char-card span{font-size:11px;color:#9c8c70;display:block}
 .del{color:#e08a7a;border-color:#6b3a30;padding:8px 10px}
 .cls-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:6px 0}
-.cls-card{padding:9px;border:1px solid #5b4429;background:linear-gradient(145deg,#211811ee,#0c0908f5);text-align:left;color:#e7d6b7;font-size:12px;line-height:1.35}
+.cls-card{position:relative;overflow:hidden;min-height:82px;padding:10px 8px 9px 58px;border:1px solid #5b4429;background:linear-gradient(145deg,#211811ee,#0c0908f5);text-align:left;color:#e7d6b7;font-size:12px;line-height:1.35}
+.cls-card:before{content:'☠';position:absolute;left:13px;top:25px;width:32px;height:34px;display:grid;place-items:center;font-size:25px;color:#a89a7e;text-shadow:0 2px 3px #000,0 0 9px #8b301c88;border-bottom:2px solid #725b40}
+.cls-card:after{content:'';position:absolute;left:28px;top:0;width:2px;height:22px;background:linear-gradient(#a58a61,#4a3421);box-shadow:0 0 5px #b08a55}
+.cls-card.cls-witch:before{content:'♙';color:#a98bc8}.cls-card.cls-ranger:before{content:'♟';color:#8eaa78}.cls-card.cls-marauder:before{content:'♜';color:#c17a60}.cls-card.cls-templar:before{content:'♖';color:#d0b879}.cls-card.cls-duelist:before{content:'⚔';color:#c58d68}.cls-card.cls-shadow:before{content:'♞';color:#78a7a4}
 .cls-card.sel{border-color:#e4bd70;background:#281d11;box-shadow:0 0 12px #c9963a44}
 .cls-card b{display:block;font-size:14px;color:#f0d8a4}
 .cls-card small{color:#a89a7e;font-size:11px}
@@ -1839,7 +1842,7 @@ function renderCharList(){
   h+=`<h2>Создать персонажа</h2><div class="cls-grid">`;
   for(const k in CLASSES){
     const c=CLASSES[k];
-    h+=`<button class="cls-card${newCls===k?' sel':''}" onclick="newCls='${k}';renderCharList()">
+    h+=`<button class="cls-card cls-${k}${newCls===k?' sel':''}" onclick="newCls='${k}';renderCharList()">
       <b>${esc(c.n)}</b><small>${esc(c.d)}</small></button>`;
   }
   h+=`</div><input id="newName" placeholder="Имя (необязательно)" maxlength="20">
