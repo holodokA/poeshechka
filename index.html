@@ -570,7 +570,7 @@ const STORE='ashen_poe_v2';
 let CHARS=[],CUR_ID=null,S=null,newCls='marauder';
 function freshState(cls){
   const C=CLASSES[cls];
-  const st={cls,lvl:1,xp:0,zone:'twilight',tree:[],qpts:0,quests:{},
+  const st={cls,lvl:1,xp:0,zone:'twilight',tree:[],qpts:0,quests:{q0:{accepted:true},q1:{accepted:true}},
     gems:[null,null,null,null,null],gemBag:[],supBag:[],starterChoice:true,inv:[],cur:{},
     eq:{weapon:null,armor:null,ring:null,amulet:null},
     flasks:FLASKS.map(f=>f.ch),wp:{},hp:0,mana:0,kills:0,super:null,t:Date.now()};
@@ -587,6 +587,7 @@ function normState(st){
   st.flasks=st.flasks.slice(0,FLASKS.length);
   while(st.flasks.length<FLASKS.length) st.flasks.push(FLASKS[st.flasks.length].ch);
   st.wp=st.wp||{};st.quests=st.quests||{};st.qpts=st.qpts||0;
+  for(const id of ['q0','q1'])if(!st.quests[id])st.quests[id]={accepted:true};
   if(!CLASSES[st.cls])st.cls='marauder';
   st.lvl=Number.isFinite(Number(st.lvl))?Math.max(1,Math.floor(Number(st.lvl))):1;
   st.xp=Number.isFinite(Number(st.xp))?Math.max(0,Number(st.xp)):0;
@@ -1125,9 +1126,9 @@ function trySuper(){
 function checkQuest(type,target){
   if(!S)return;
   for(const q of QUESTS){
-    if(S.quests[q.id])continue;
+    if(S.quests[q.id]?.done||!S.quests[q.id]?.accepted)continue;
     if(q.type===type && q.target===target){
-      S.quests[q.id]={done:true,t:Date.now()};
+      S.quests[q.id]={...S.quests[q.id],done:true,t:Date.now()};
       if(q.rw.xp)S.xp+=q.rw.xp;
       if(q.rw.pts)S.qpts+=q.rw.pts;
       if(q.rw.cur)S.cur[q.rw.cur]=(S.cur[q.rw.cur]||0)+1;
@@ -1868,6 +1869,11 @@ function interactTownNpc(id){
   const data=TOWN_NPCS[id];if(!data)return;
   activeTownNpc=id;panelOpen='npc';paused=true;sfx('open');renderTownNpc(id);
 }
+function acceptQuest(id){
+  const q=QUESTS.find(x=>x.id===id);if(!q||S.quests[q.id]?.done||S.quests[q.id]?.accepted)return;
+  S.quests[q.id]={accepted:true,acceptedAt:Date.now()};
+  say('Задание принято: '+q.n);sfx('levelup');saveCur(true);renderTownNpc(activeTownNpc);
+}
 function renderTownNpc(id){
   const n=TOWN_NPCS[id];if(!n||!S)return;
   const ids=NPC_QUESTS[id]||[];
@@ -1881,14 +1887,15 @@ function renderTownNpc(id){
     <h2>Задания Акта I</h2>`;
   for(const qid of ids){
     const q=QUESTS.find(x=>x.id===qid);if(!q)continue;
-    const done=!!S.quests[q.id]?.done;
+    const state=S.quests[q.id]||{};const done=!!state.done,accepted=!!state.accepted;
     h+=`<div class="quest${done?' done':''}">
-      <b>${done?'✓ ':''}${q.n}</b>
+      <b>${done?'✓ ':accepted?'◆ ':'○ '}${q.n}</b>
       <span>${q.d}</span>
-      <small style="color:${done?'#80c98b':'#d6b77a'}">${done?'Выполнено':'Цель: '+(q.type==='boss'?'победить босса':'посетить локацию')}</small>
+      <small style="color:${done?'#80c98b':accepted?'#d6b77a':'#a99b84'}">${done?'Выполнено':accepted?'Задание принято':'Можно принять у этого жителя'}</small>
+      ${!done&&!accepted?`<div class="row"><button onclick="acceptQuest('${q.id}')">Принять задание</button></div>`:''}
     </div>`;
   }
-  h+=`<p style="color:#a99b84;font-size:12px">Задания обновляются по мере исследования Акта I. Награды начисляются автоматически при выполнении цели.</p>
+  h+=`<p style="color:#a99b84;font-size:12px">Прими задание у жителя, выполни цель в указанной локации — награда начислится автоматически.</p>
     <div class="row"><button onclick="openPanel('map')">Открыть карту и журнал</button><button onclick="closePanel()">До встречи</button></div>
   </div>`;
   $('panel').innerHTML=h;$('panel').style.display='block';
