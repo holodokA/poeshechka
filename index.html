@@ -1330,7 +1330,7 @@ function useFlask(i,automatic){
   else if(f.k==='mp'){if(P.mana>=maxMana()){sfx('deny');return;}P.mana=maxMana();}
   else if(f.k==='spd')P.buffSpd=f.dur;
   else if(f.k==='arm'){P.buffArm=f.dur;P.buffArmValue=f.arm||.35;}
-  S.flasks[i]--;sfx('flask');
+  S.flasks[i]--;sfx('flask');saveCur();
   if(automatic)autoFlaskT=1.15;
   fx.push({x:P.x,y:P.y-16,t:.6,txt:f.short||f.n,c:f.c});
 }
@@ -1391,7 +1391,7 @@ function checkQuest(type,target){
       saveCur(true);
     }
   }
-  if(S.pendingFlaskReward)openFlaskReward();
+  if(S.pendingFlaskReward&&panelOpen!=='flaskReward')openPanel('flaskReward');
 }
 
 /* ============ ОБНОВЛЕНИЕ ============ */
@@ -1455,7 +1455,7 @@ function update(dt){
         unlockAchievement('first_flask');
       }else if(d.kind==='super'){
         S.super={k:d.gk,lv:1};
-        if(!S.superHintSeen){say('Пепельный Разлом: двойной тап или шестой слот');S.superHintSeen=true;saveCur(true);}else say('ПЕПЕЛЬНЫЙ РАЗЛОМ!');
+        if(!S.superHintSeen){say('Пепельный Разлом: шестой слот или Q');S.superHintSeen=true;saveCur(true);}else say('ПЕПЕЛЬНЫЙ РАЗЛОМ!');
         saveCur(true);
       }else{
         S.inv.push(d.item);
@@ -2557,7 +2557,7 @@ function renderSettings(){const m=AU.musicVolume,fx=AU.sfxVolume;let h=`<div cla
   <div class="item-card"><div class="row" style="align-items:center;justify-content:space-between"><b>Музыка</b><button onclick="toggleAudio('music')">${AU.musicOn?'ВЫКЛЮЧИТЬ':'ВКЛЮЧИТЬ'}</button></div><label class="volume-label" for="musicVolume">Громкость музыки <span id="musicVal">${Math.round(m*100)}%</span></label><input id="musicVolume" type="range" min="0" max="1" step=".01" value="${m}" oninput="setAudioVolume('music',this.value)"></div>
   <div class="item-card"><div class="row" style="align-items:center;justify-content:space-between"><b>Звуковые эффекты</b><button onclick="toggleAudio('sfx')">${AU.sfxOn?'ВЫКЛЮЧИТЬ':'ВКЛЮЧИТЬ'}</button></div><label class="volume-label" for="sfxVolume">Громкость эффектов <span id="sfxVal">${Math.round(fx*100)}%</span></label><input id="sfxVolume" type="range" min="0" max="1" step=".01" value="${fx}" oninput="setAudioVolume('sfx',this.value)"></div>
   <div class="item-card"><label style="display:flex;align-items:center;gap:10px;color:#e4d4b8;font-size:12px"><input type="checkbox" style="width:18px;height:18px;accent-color:#c49b57" ${S.autoLifeFlask!==false?'checked':''} onchange="setAutoLifeFlask(this.checked)"> Автоиспользование фляги жизни при здоровье ниже 38%</label></div>
-  <p>Громкость музыки и эффектов сохраняется отдельно и применяется сразу.</p><h2>Управление</h2><div class="cur-grid"><div class="cur-card">WASD / стрелки — движение</div><div class="cur-card">Клик по земле — идти к точке</div><div class="cur-card">Фляги — только нажатием</div><div class="cur-card">Пробел — рывок</div><div class="cur-card">E — поговорить с жителем рядом</div></div></div>`; $('panel').innerHTML=h;$('panel').style.display='block';panelOpen='settings';}
+  <p>Громкость музыки и эффектов сохраняется отдельно и применяется сразу.</p><h2>Управление</h2><div class="cur-grid"><div class="cur-card">WASD / стрелки — движение</div><div class="cur-card">Клик по земле — идти к точке</div><div class="cur-card">Фляга жизни — автоматически ниже 38% или нажатием</div><div class="cur-card">Пробел — рывок</div><div class="cur-card">E — поговорить с жителем рядом</div></div></div>`; $('panel').innerHTML=h;$('panel').style.display='block';panelOpen='settings';}
 try{const mv=Number(localStorage.getItem('ashen_music_volume')),sv=Number(localStorage.getItem('ashen_sfx_volume'));if(Number.isFinite(mv)&&localStorage.getItem('ashen_music_volume')!==null)AU.setMusicVolume(clamp(mv,0,1));if(Number.isFinite(sv)&&localStorage.getItem('ashen_sfx_volume')!==null)AU.setSfxVolume(clamp(sv,0,1));}catch(e){}
 function closePanel(){
   if(panelOpen==='shop'){shopOpen=false;shopBlocked=false;pendingShopTarget=null;tapMove=null;}
