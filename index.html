@@ -222,14 +222,49 @@ const AU=(()=>{
       case 'hit':tone({f:150,f2:48,type:'triangle',dur:.11,v:.2});noise({dur:.08,f:950,f2:300,v:.16});break;
       case 'crit':tone({f:1320,f2:660,type:'triangle',dur:.18,v:.22});noise({dur:.12,f:3600,f2:1400,q:3,v:.22});tone({f:110,f2:45,type:'sine',dur:.16,v:.2});break;
       case 'kill':tone({f:110,f2:38,type:'sine',dur:.2,v:.18});noise({dur:.16,f:420,f2:120,q:1,v:.15});break;
-      case 'drop_normal':tone({f:180,f2:110,type:'triangle',dur:.12,atk:.004,v:.1});noise({dur:.06,f:600,f2:200,q:1.2,v:.06});break;
-      case 'drop_magic':tone({f:660,type:'sine',dur:.28,atk:.005,v:.12,rev:true});tone({f:990,type:'sine',dur:.35,atk:.005,v:.09,delay:.05,rev:true});break;
-      case 'drop_rare':[523.25,659.25,783.99].forEach((f,i)=>{tone({f,type:'triangle',dur:.55,atk:.006,v:.11-i*.015,delay:i*.04,rev:true});tone({f:f*2,type:'sine',dur:.35,atk:.008,v:.05,delay:i*.04+.02,rev:true});});break;
-      case 'drop_unique':tone({f:55,type:'sine',dur:2.4,atk:.008,v:.24,rev:true});tone({f:110,type:'triangle',dur:2,atk:.01,v:.16,rev:true});
-        tone({f:220,type:'sine',dur:1.8,atk:.01,v:.1,rev:true,delay:.03});tone({f:660,type:'sine',dur:1.2,atk:.015,v:.09,rev:true,delay:.06});break;
-      case 'drop_divine':tone({f:2093,type:'triangle',dur:.38,atk:.002,v:.22,rev:true});tone({f:3136,type:'sine',dur:.48,atk:.002,v:.16,rev:true,delay:.005});
-        tone({f:4186,type:'sine',dur:.58,atk:.003,v:.11,rev:true,delay:.01});tone({f:1046.5,type:'triangle',dur:.65,atk:.004,v:.13,rev:true});break;
-      case 'drop_currency':tone({f:1180,f2:1580,type:'sine',dur:.14,v:.13,rev:true});tone({f:1580,type:'triangle',dur:.22,v:.1,delay:.03,rev:true});break;
+      // Собственные синтезированные звуки в духе мрачного ARPG.
+      case 'drop_normal':
+        tone({f:245,f2:135,type:'triangle',dur:.15,atk:.003,v:.11,lp:1800});
+        noise({dur:.07,f:1250,f2:420,q:1.5,v:.055});
+        break;
+      case 'drop_magic':
+        tone({f:430,f2:1180,type:'sine',dur:.34,atk:.003,v:.15,lp:5000,rev:true});
+        tone({f:660,f2:1760,type:'sine',dur:.43,atk:.004,v:.105,delay:.045,lp:5500,rev:true});
+        noise({dur:.12,f:3600,f2:6200,q:2.2,v:.045,delay:.04,rev:true});
+        break;
+      case 'drop_rare':
+        tone({f:520,f2:1480,type:'sine',dur:.52,atk:.003,v:.15,lp:5800,rev:true});
+        tone({f:780,f2:2220,type:'sine',dur:.60,atk:.004,v:.12,delay:.05,lp:6200,rev:true});
+        tone({f:1046.5,f2:2960,type:'triangle',dur:.49,atk:.006,v:.075,delay:.10,rev:true});
+        noise({dur:.15,f:4200,f2:7000,q:2.4,v:.05,delay:.035,rev:true});
+        break;
+      case 'drop_unique':
+        tone({f:74,f2:42,type:'sine',dur:.8,atk:.006,v:.21,lp:850});
+        tone({f:300,f2:880,type:'triangle',dur:.72,atk:.006,v:.14,delay:.035,lp:4200,rev:true});
+        tone({f:620,f2:1680,type:'sine',dur:.92,atk:.004,v:.13,delay:.07,lp:6000,rev:true});
+        tone({f:930,f2:2480,type:'sine',dur:.78,atk:.006,v:.085,delay:.12,rev:true});
+        noise({dur:.22,f:1800,f2:5200,q:1.5,v:.07,rev:true});
+        break;
+      case 'drop_divine':
+        // Длинный восходящий кристальный свист Divine Orb + глубокий удар.
+        tone({f:92,f2:42,type:'sine',dur:.82,atk:.003,v:.20,lp:720});
+        tone({f:390,f2:1760,type:'sine',dur:.78,atk:.002,v:.19,lp:6500,rev:true});
+        tone({f:690,f2:2480,type:'sine',dur:.90,atk:.003,v:.15,delay:.035,lp:7000,rev:true});
+        tone({f:1040,f2:3300,type:'sine',dur:1.02,atk:.004,v:.12,delay:.085,lp:7600,rev:true});
+        tone({f:1560,f2:4186,type:'triangle',dur:.86,atk:.006,v:.08,delay:.14,rev:true});
+        noise({dur:.28,f:1800,f2:6800,q:2,v:.085,delay:.025,rev:true});
+        break;
+      case 'drop_mirror':
+        // Отдельный стеклянный удар Зеркала Каландры.
+        tone({f:880,f2:1760,type:'sine',dur:.72,atk:.002,v:.18,rev:true});
+        tone({f:1320,f2:2640,type:'sine',dur:.92,atk:.003,v:.15,delay:.035,rev:true});
+        tone({f:1760,f2:3520,type:'triangle',dur:.82,atk:.004,v:.09,delay:.075,rev:true});
+        noise({dur:.18,f:5200,f2:2600,q:2.7,v:.045,delay:.025,rev:true});
+        break;
+      case 'drop_currency':
+        tone({f:740,f2:1480,type:'sine',dur:.22,atk:.003,v:.13,rev:true});
+        tone({f:1110,f2:1770,type:'triangle',dur:.28,atk:.004,v:.08,delay:.035,rev:true});
+        break;
       case 'pickup':tone({f:520,f2:780,type:'triangle',dur:.11,v:.13});break;
       case 'equip':noise({dur:.09,f:1500,f2:500,q:2,v:.15});tone({f:190,f2:110,type:'square',dur:.09,lp:700,v:.12});break;
       case 'craft':tone({f:440,f2:880,type:'triangle',dur:.28,v:.14});noise({dur:.32,f:1600,f2:4200,q:2,v:.14});tone({f:1320,type:'sine',dur:.35,v:.08,delay:.08});break;
@@ -251,6 +286,30 @@ const AU=(()=>{
   };
 })();
 const sfx=n=>AU.sfx(n);
+
+// Пачка лута за один удар запускает один, самый ценный звук.
+let pendingDropSfx=null,pendingDropSfxTimer=null;
+const DROP_SFX_RANK={drop_normal:0,drop_currency:1,drop_magic:2,drop_rare:3,drop_unique:4,drop_mirror:5,drop_divine:6};
+function queueDropSfx(d){
+  let key='drop_normal';
+  if(d.kind==='cur'&&d.ck==='div') key='drop_divine';
+  else if(d.kind==='cur'&&d.ck==='mirror') key='drop_mirror';
+  else if(d.rarity==='divine') key='drop_divine';
+  else if(d.rarity==='unique') key='drop_unique';
+  else if(d.rarity==='rare'||d.rarity==='corrupt') key='drop_rare';
+  else if(d.kind==='cur'||d.kind==='gem'||d.kind==='sup'||d.kind==='super') key='drop_currency';
+  else if(d.rarity==='magic') key='drop_magic';
+
+  if(!pendingDropSfx||DROP_SFX_RANK[key]>DROP_SFX_RANK[pendingDropSfx]) pendingDropSfx=key;
+  if(pendingDropSfxTimer!==null) return;
+  pendingDropSfxTimer=setTimeout(()=>{
+    const sound=pendingDropSfx;
+    pendingDropSfx=null;
+    pendingDropSfxTimer=null;
+    if(sound) sfx(sound);
+  },70);
+}
+
 
 /* ============ СПРАЙТЫ ============ */
 const PAL={k:'#080606',d:'#181210',g:'#2e2722',m:'#524840',h:'#8a7d6e',s:'#b88c68',S:'#7c573c',
@@ -720,17 +779,7 @@ function spawnDrop(x,y,rarity,forceKind,forceId){
       c:cr.c,beam:cr.beam,h:cr.h,name:it.name,rarity:it.rarity};
   }
   drops.push(d);
-  const now=performance.now();
-  if(now-lastDropT>100){
-    lastDropT=now;
-    const k=d.rarity;
-    if(k==='divine')sfx('drop_divine');
-    else if(k==='unique')sfx('drop_unique');
-    else if(k==='rare'||k==='corrupt')sfx('drop_rare');
-    else if(k==='magic')sfx('drop_magic');
-    else if(d.kind==='cur'||d.kind==='gem'||d.kind==='sup'||d.kind==='super')sfx('drop_currency');
-    else sfx('drop_normal');
-  }
+  queueDropSfx(d);
 }
 function dropLoot(m){
   addBlood(m.x,m.y,m.boss?1.8:.8);
@@ -742,11 +791,11 @@ function dropLoot(m){
     return;
   }
   if(m.boss){
-    spawnDrop(m.x,m.y,'unique');
-    spawnDrop(m.x+8,m.y,'rare');
-    spawnDrop(m.x-8,m.y,'cur','div');
-    spawnDrop(m.x,m.y+8,'rare');
-    spawnDrop(m.x+6,m.y-8,'gem');
+    spawnDrop(m.x,m.y,'unique','equip');
+    spawnDrop(m.x+8,m.y,'rare','equip');
+    spawnDrop(m.x-8,m.y,'rare','cur','div');
+    spawnDrop(m.x,m.y+8,'rare','equip');
+    spawnDrop(m.x+6,m.y-8,'magic','gem');
     return;
   }
   if(m.rare){
@@ -758,8 +807,8 @@ function dropLoot(m){
   if(r<.44)spawnDrop(m.x,m.y,'normal');
   if(r<.16)spawnDrop(m.x+5,m.y,'magic');
   if(r<.045)spawnDrop(m.x-5,m.y,'rare');
-  if(Math.random()<.18)spawnDrop(m.x,m.y+5,'cur');
-  if(Math.random()<.02)spawnDrop(m.x,m.y-5,'sup');
+  if(Math.random()<.18)spawnDrop(m.x,m.y+5,'rare','cur');
+  if(Math.random()<.02)spawnDrop(m.x,m.y-5,'unique','sup');
 }
 
 /* ============ БОЙ ============ */
