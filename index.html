@@ -226,11 +226,19 @@ const AU=(()=>{
       case 'open':noise({dur:.14,f:320,f2:900,q:.8,v:.12});tone({f:220,f2:330,type:'triangle',dur:.14,v:.09});break;
       case 'dash':noise({dur:.2,f:1200,f2:260,q:1.4,v:.22});tone({f:240,f2:80,type:'sine',dur:.18,v:.12});break;
       case 'ember':noise({dur:.22,f:900,f2:240,q:1.2,v:.2});tone({f:260,f2:90,type:'sawtooth',dur:.2,lp:800,v:.12});break;
-      case 'blade':noise({dur:.16,f:2400,f2:600,q:2.2,v:.24});tone({f:680,f2:190,type:'sawtooth',dur:.16,lp:1800,v:.13});break;
+      case 'blade':
+        // Тяжёлый металлический взмах: короткий свист, стальной звон и низкий контакт.
+        noise({dur:.19,f:3100,f2:520,q:2.8,v:.20});
+        tone({f:920,f2:240,type:'sawtooth',dur:.22,atk:.002,lp:2400,v:.14});
+        tone({f:185,f2:72,type:'triangle',dur:.16,atk:.002,lp:620,v:.19,delay:.035});
+        noise({dur:.055,f:680,f2:180,q:1.1,v:.16,delay:.045});break;
       case 'storm':noise({dur:.15,f:3200,f2:1800,q:3.5,v:.22});tone({f:1200,f2:320,type:'sawtooth',dur:.15,lp:2800,v:.13});break;
       case 'frost':tone({f:980,f2:420,type:'sine',dur:.28,v:.15});noise({dur:.24,f:2600,f2:900,q:2.5,v:.16});break;
       case 'thorn':noise({dur:.18,f:600,f2:180,q:1.5,v:.22});tone({f:140,f2:52,type:'square',dur:.18,lp:500,v:.15});break;
-      case 'hit':tone({f:150,f2:48,type:'triangle',dur:.11,v:.2});noise({dur:.08,f:950,f2:300,v:.16});break;
+      case 'hit':
+        tone({f:118,f2:42,type:'sine',dur:.16,atk:.002,v:.23,lp:520});
+        noise({dur:.105,f:1450,f2:260,q:1.8,v:.18});
+        tone({f:430,f2:120,type:'triangle',dur:.12,atk:.002,v:.10,delay:.018});break;
       case 'crit':tone({f:1320,f2:660,type:'triangle',dur:.18,v:.22});noise({dur:.12,f:3600,f2:1400,q:3,v:.22});tone({f:110,f2:45,type:'sine',dur:.16,v:.2});break;
       case 'kill':tone({f:110,f2:38,type:'sine',dur:.2,v:.18});noise({dur:.16,f:420,f2:120,q:1,v:.15});break;
       // Собственные синтезированные звуки в духе мрачного ARPG.
