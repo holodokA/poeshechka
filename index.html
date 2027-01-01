@@ -38,6 +38,31 @@ button.on{border-color:#e8c47a;background:linear-gradient(180deg,#5e401f,#3a2710
 #panel{position:fixed;inset:0;background:radial-gradient(ellipse at 50% -10%,#30291f 0,#15120f 38%,#060606 82%);
  overflow:auto;padding:calc(16px + env(safe-area-inset-top)) 14px calc(28px + env(safe-area-inset-bottom));display:none;z-index:10;
  border-top:1px solid #9a7644;scrollbar-color:#6d5130 #090706}
+#panel.death-panel{
+  display:flex!important;align-items:center;justify-content:center;overflow:auto;
+  background:radial-gradient(ellipse at 50% 34%,#351a16 0,#170d0c 40%,#050505 82%);
+  border-top:0;padding:calc(18px + env(safe-area-inset-top)) 16px calc(22px + env(safe-area-inset-bottom));
+}
+.death-card{
+  position:relative;width:min(520px,100%);margin:auto;padding:26px 20px 22px;
+  text-align:center;background:linear-gradient(155deg,rgba(38,25,20,.96),rgba(8,7,7,.99) 72%);
+  border:1px solid #76513c;border-top:3px solid #9a3328;
+  box-shadow:0 12px 48px #000d,inset 0 0 0 1px #050403,inset 0 0 42px #651d1720;
+}
+.death-card:before,.death-card:after{content:'';position:absolute;top:8px;bottom:8px;width:1px;background:linear-gradient(transparent,#8e5c43,transparent);opacity:.7}
+.death-card:before{left:7px}.death-card:after{right:7px}
+.death-mark{width:54px;height:54px;margin:0 auto 13px;border:1px solid #9a4a39;border-radius:50%;display:grid;place-items:center;color:#d36a51;font:700 29px 'Pixelify Sans',serif;text-shadow:0 0 15px #b33a28;box-shadow:0 0 24px #a32d2228,inset 0 0 16px #a32d2222}
+.death-kicker{font:700 9px 'Pixelify Sans',serif;letter-spacing:3px;color:#a89072}
+.death-title{margin:8px 0 10px;color:#ead7bd;font:700 clamp(28px,8vw,42px) 'Pixelify Sans',serif;letter-spacing:1px;text-shadow:2px 3px 0 #3d110e,0 0 22px #982f2777}
+.death-place{font:700 11px 'Inter',Arial,sans-serif;letter-spacing:1px;color:#d3b88d}
+.death-cause{margin:18px auto 16px;max-width:390px;padding:12px 10px;border-top:1px solid #624431;border-bottom:1px solid #624431;background:linear-gradient(90deg,transparent,#27171088,transparent);color:#c7b49b;font-size:12px;line-height:1.55}
+.death-cause b{display:block;color:#d88b6d;font-size:14px;margin-top:3px}
+.death-note{margin:10px 0 18px;color:#8f806b;font-size:10px;line-height:1.5}
+.death-actions{display:grid;grid-template-columns:1fr;gap:12px}
+.death-actions button{width:100%;min-height:48px;padding:12px;font:700 12px 'Pixelify Sans',serif;letter-spacing:.6px}
+.death-actions .checkpoint{border-color:#b08a55;color:#f1d8a8;background:linear-gradient(180deg,#49331f,#21160f 75%);box-shadow:inset 0 1px #edcf9633,0 3px 0 #050303}
+.death-actions .town{margin-top:6px;border-color:#554236;color:#b8a58d;background:linear-gradient(180deg,#28211d,#0d0b09)}
+.death-actions button:active{transform:translateY(1px)}
 h1{font-size:clamp(26px,7vw,40px);letter-spacing:1px;color:#f0d8a4;text-shadow:2px 2px 0 #42140e,0 0 22px #a33a1a77;line-height:1.05}
 h2{font-size:18px;letter-spacing:.45px;color:#e8c98a;margin:18px 0 8px;padding-bottom:7px;
  border-bottom:1px solid transparent;border-image:linear-gradient(90deg,#9b7443,#4a3421,transparent) 1;text-shadow:0 1px #000}
@@ -847,7 +872,7 @@ function saveCur(force){
 const T=32;
 const iso=(x,y)=>[(x-y)*.5,(x+y)*.25];
 let P=null,mobs=[],drops=[],shots=[],fx=[],pt=[],decals=[],dead=[],props=[],chests=[],vendors=[],map=new Set(),goal=null,pendingQuestNest=null,pendingAllflame=null;
-let camX=0,camY=0,shake=0,uid=1,zoneDef=ZONES.twilight;
+let camX=0,camY=0,shake=0,uid=1,zoneDef=ZONES.twilight,lastDamageSource='',deathCause='',deathLocation='';
 let joy=null,tapMove=null,pointerDownPos=null,pointerDragged=false,movePointerId=null,pendingWorldMove=null,pendingShopTarget=null,skillPress=null,skillPressTimer=null,skillTipSlot=-1,skillTipUntil=0,keys={},msg='',msgT=0,paused=true,selectedCur=null,selectedGemSlot=-1,pendingNode=null,deathT=0,autoFlaskT=0;
 let gcd=[0,0,0,0,0],dashCd=0,dashIFrames=0,lastDropT=0,superCd=0,lastWorldTap=0;
 let B={dmg:0,hp:0,mana:0,crit:0,cdr:0,spd:0,leech:0,aoe:0,armor:0,flat:0};
@@ -1056,14 +1081,49 @@ function enterZone(id){
   checkQuest('enter',id);
   saveCur(true);
 }
-function resetToTown(){
-  // В Актах I–V опыт за смерть не снимается. Наказание здесь — потерянное время и возврат в город.
+function recoverFromDeath(){
   ensureP();
   P.hp=maxHp();P.mana=maxMana();
   P.buffSpd=0;P.buffArm=0;P.buffArmValue=.35;P.buffRes=0;P.buffResT=0;P.buffResElement=null;autoFlaskT=0;
-  for(let i=0;i<FLASK_SLOT_COUNT;i++){if(flaskDef(i).k==='hp')S.flasks[i]=Math.round(flaskDef(i).max*.75);}
+  for(let i=0;i<FLASK_SLOT_COUNT;i++){const f=flaskDef(i);if(f.k==='hp')S.flasks[i]=Math.round(f.max*.75);}
+}
+function resetToTown(){
+  if(!S)return;
+  recoverFromDeath();
+  closePanel(true);
+  deathT=0;lastDamageSource='';deathCause='';deathLocation='';
   enterZone(S.wp.watch?'watch':'twilight');
   saveCur(true);
+}
+function respawnAtCheckpoint(){
+  if(!S)return;
+  const checkpoint=S.zone;
+  recoverFromDeath();
+  closePanel(true);
+  deathT=0;lastDamageSource='';deathCause='';deathLocation='';
+  enterZone(checkpoint);
+  saveCur(true);
+}
+function renderDeathScreen(){
+  if(!S)return;
+  paused=true;
+  const cause=deathCause||'Неизвестный противник';
+  const place=deathLocation||zoneDef.n;
+  $('panel').innerHTML=`<div class="death-card">
+    <div class="death-mark">✕</div>
+    <div class="death-kicker">ПАМЯТЬ ИЗГНАННИКА</div>
+    <h1 class="death-title">ВЫ ПОГИБЛИ</h1>
+    <div class="death-place">${esc(place).toUpperCase()}</div>
+    <div class="death-cause">Последний удар нанёс<b>${esc(cause)}</b></div>
+    <div class="death-actions">
+      <button class="checkpoint" onclick="respawnAtCheckpoint()">ВОССТАТЬ У ВХОДА В ЛОКАЦИЮ</button>
+      <button class="town" onclick="resetToTown()">ВЕРНУТЬСЯ В ЗАСТАВУ</button>
+    </div>
+    <p class="death-note">Опыт не потерян. При возрождении заряды фляг жизни восстановятся до 75%.</p>
+  </div>`;
+  $('panel').classList.add('death-panel');
+  $('panel').style.display='block';
+  panelOpen='death';
 }
 
 /* ============ ЛУТ ============ */
@@ -1364,13 +1424,15 @@ function basicAttack(){
   hit(t,d,null);
   fx.push({x:P.x,y:P.y,t:.18,arc:Math.atan2(t.y-P.y,t.x-P.x),R:42,c:'#e8e0cc'});
 }
-function hurt(d,element){
+function hurt(d,element,source){
   ensureP();const mx=maxHp();if(!Number.isFinite(Number(P.hp)))P.hp=mx;
   const incoming=Number(d);if(!Number.isFinite(incoming)||incoming<=0||dashIFrames>0)return;
   if(Math.random()<Math.min(.25,(Number(B.spd)||0)/100*1.5))return;
   const arm=(Number(B.armor)||0)/100+(P.buffArm>0?(P.buffArmValue||.35):0);
   const resist=P.buffResT>0&&(!P.buffResElement||P.buffResElement===element)?(P.buffRes||0):0;
-  P.hp=Math.max(0,Math.min(mx,Number(P.hp)-incoming*(1-Math.min(.65,arm))*(1-Math.min(.6,resist))));shake=Math.max(shake,2);
+  const taken=incoming*(1-Math.min(.65,arm))*(1-Math.min(.6,resist));
+  if(taken>0)lastDamageSource=source||({cold:'Холод',fire:'Огонь',lightning:'Молния'}[element]||'Противник');
+  P.hp=Math.max(0,Math.min(mx,Number(P.hp)-taken));shake=Math.max(shake,2);
 }
 function doDash(){
   if(dashCd>0)return;
@@ -1462,11 +1524,7 @@ function checkQuest(type,target){
 
 /* ============ ОБНОВЛЕНИЕ ============ */
 function update(dt){
-  if(deathT>0){
-    deathT=Math.max(0,deathT-dt);
-    if(deathT===0)resetToTown();
-    return;
-  }
+  if(deathT>0){deathT=0;return;}
   if(paused||!S||!P)return;
   B=bonuses();
   const mx=maxHp(),mm=maxMana();
@@ -1564,19 +1622,19 @@ function update(dt){
       m.chargeWindup=.72;m.specialCd=4;m.chargeX=ex/e;m.chargeY=ey/e;m.atk=.65;fx.push({x:m.x,y:m.y,r:25,t:.72,c:'#d99b4c'});
     }
     if(m.charging>0){moveEnt(m,m.chargeX*m.v*3.15*dt,m.chargeY*m.v*3.15*dt);m.charging=Math.max(0,m.charging-dt);
-      if(!m.chargeHit&&Math.hypot(P.x-m.x,P.y-m.y)<m.r+18){hurt(m.dmg*1.35,m.element);m.chargeHit=true;shake=Math.max(shake,3);}
+      if(!m.chargeHit&&Math.hypot(P.x-m.x,P.y-m.y)<m.r+18){hurt(m.dmg*1.35,m.element,m.n);m.chargeHit=true;shake=Math.max(shake,3);}
     }else if(m.chargeWindup<=0){const keepAway=m.ranged?Math.max(76,m.ai==='spitter'?120:95):0;if(!m.ranged||e>keepAway||!see(m,P))moveEnt(m,ex/e*m.v*dt,ey/e*m.v*dt);}
     const nowDist=Math.hypot(P.x-m.x,P.y-m.y);
-    if(nowDist<m.r+14&&m.contactCd<=0&&m.charging<=0){m.contactCd=m.boss?1:m.rare?.78:.92;m.atk=.3;hurt(m.dmg*(m.boss?1.12:1),m.element);if(m.boss)shake=Math.max(shake,4);}
+    if(nowDist<m.r+14&&m.contactCd<=0&&m.charging<=0){m.contactCd=m.boss?1:m.rare?.78:.92;m.atk=.3;hurt(m.dmg*(m.boss?1.12:1),m.element,m.n);if(m.boss)shake=Math.max(shake,4);}
     if(m.contactCd>0)m.contactCd=Math.max(0,m.contactCd-dt);
     if(m.ai==='healer'&&m.cd<=0){const ally=mobs.filter(o=>o!==m&&o.hp>0&&Math.hypot(o.x-m.x,o.y-m.y)<118&&o.hp<o.max*.82).sort((a,b)=>(a.hp/a.max)-(b.hp/b.max))[0];
       if(ally){ally.hp=Math.min(ally.max,ally.hp+ally.max*.18);m.cd=5.8;fx.push({x:ally.x,y:ally.y-14,t:.55,txt:'+'+Math.round(ally.max*.18),c:'#a98ae0'});burst(ally.x,ally.y,7,'#9b73c7',7,36,1,22,80,1.3);}}
     if(m.cd>0)m.cd-=dt;
     if(m.cd<=0&&(m.ranged||m.ai==='caster'||m.ai==='healer'||m.ai==='shaman')&&nowDist<260&&see(m,P)){
       if(m.ai==='shaman'){const allies=mobs.filter(o=>o!==m&&o.hp>0&&Math.hypot(o.x-m.x,o.y-m.y)<105);allies.forEach(o=>{o.dmg=Math.max(o.dmg,o.dmg*1.10);o.buffT=3.5;});fx.push({x:m.x,y:m.y-12,t:.45,txt:'Кровавый обряд',c:'#c48be5'});m.cd=6.2;}
-      else{const speed=m.ai==='spitter'?148:118,damage=m.dmg*(m.boss?.52:.64);shots.push({x:m.x,y:m.y,vx:ex/e*speed,vy:ey/e*speed,t:2.4,d:damage,element:m.element,enemy:true,c:m.ai==='caster'?'#78c8dc':m.ai==='healer'?'#b18acb':'#e0455a',r:m.ai==='spitter'?3:2.5});m.atk=.38;m.cd=m.ai==='spitter'?2:m.ai==='caster'?2.15:2.55;}
+      else{const speed=m.ai==='spitter'?148:118,damage=m.dmg*(m.boss?.52:.64);shots.push({x:m.x,y:m.y,vx:ex/e*speed,vy:ey/e*speed,t:2.4,d:damage,element:m.element,source:m.n,enemy:true,c:m.ai==='caster'?'#78c8dc':m.ai==='healer'?'#b18acb':'#e0455a',r:m.ai==='spitter'?3:2.5});m.atk=.38;m.cd=m.ai==='spitter'?2:m.ai==='caster'?2.15:2.55;}
     }
-    if(m.boss&&m.cd<=0){m.cd=m.phase2?2.35:3.2;m.atk=.55;fx.push({x:P.x,y:P.y,r:m.phase2?66:52,t:.88,warn:m.dmg*(m.phase2?.72:.48),element:m.element,c:'#e03030'});if(m.phase2&&Math.random()<.5)fx.push({x:m.x,y:m.y,r:48,t:.9,warn:m.dmg*.42,element:m.element,c:'#b13d75'});}
+    if(m.boss&&m.cd<=0){m.cd=m.phase2?2.35:3.2;m.atk=.55;fx.push({x:P.x,y:P.y,r:m.phase2?66:52,t:.88,warn:m.dmg*(m.phase2?.72:.48),element:m.element,source:m.n,c:'#e03030'});if(m.phase2&&Math.random()<.5)fx.push({x:m.x,y:m.y,r:48,t:.9,warn:m.dmg*.42,element:m.element,source:m.n,c:'#b13d75'});}
   }
 
   // Снаряды
@@ -1584,7 +1642,7 @@ function update(dt){
     s.x+=s.vx*dt;s.y+=s.vy*dt;s.t-=dt;
     if(!floorAt(s.x,s.y))s.t=0;
     if(s.enemy){
-      if(Math.hypot(s.x-P.x,s.y-P.y)<10){hurt(s.d,s.element);s.t=0;}
+      if(Math.hypot(s.x-P.x,s.y-P.y)<10){hurt(s.d,s.element,s.source);s.t=0;}
     }else{
       const m=nearAll(s.x,s.y,28).find(m=>Math.hypot(m.x-s.x,m.y-s.y)<m.r+s.r+2);
       if(m){hit(m,s.d,s.gem);s.t=0;burst(m.x,m.y,8,s.c,6,50,1);}
@@ -1594,7 +1652,7 @@ function update(dt){
 
   for(const f of fx){
     f.t-=dt;
-    if(f.warn&&f.t<=0&&Math.hypot(P.x-f.x,P.y-f.y)<f.r)hurt(f.warn,f.element);
+    if(f.warn&&f.t<=0&&Math.hypot(P.x-f.x,P.y-f.y)<f.r)hurt(f.warn,f.element,f.source);
   }
   fx=fx.filter(f=>f.t>0);
   for(const p of pt){
@@ -1618,12 +1676,11 @@ function update(dt){
   }
 
   if(P.hp<=0&&deathT<=0){
-    P.hp=0;
-    deathT=2.8;
-    keys={};joy=null;
-    sfx('death');
-    say('Вы погибли. Возвращение в Заставу Львиного глаза…');
-    saveCur(true);
+    P.hp=0;deathT=1;paused=true;
+    deathCause=lastDamageSource||'Неизвестный противник';deathLocation=zoneDef.n;
+    keys={};joy=null;tapMove=null;pointerDownPos=null;pointerDragged=false;movePointerId=null;pendingWorldMove=null;
+    if(skillPressTimer){clearTimeout(skillPressTimer);skillPressTimer=null;}skillPress=null;
+    sfx('death');saveCur(true);renderDeathScreen();
   }
 }
 
@@ -2626,9 +2683,11 @@ function renderSettings(){const m=AU.musicVolume,fx=AU.sfxVolume;let h=`<div cla
   <div class="item-card"><label style="display:flex;align-items:center;gap:10px;color:#e4d4b8;font-size:12px"><input type="checkbox" style="width:18px;height:18px;accent-color:#c49b57" ${S.autoLifeFlask!==false?'checked':''} onchange="setAutoLifeFlask(this.checked)"> Автоиспользование фляги жизни при здоровье ниже 38%</label></div>
   <p>Громкость музыки и эффектов сохраняется отдельно и применяется сразу.</p><h2>Управление</h2><div class="cur-grid"><div class="cur-card">WASD / стрелки — движение</div><div class="cur-card">Клик по земле — идти к точке</div><div class="cur-card">Фляга жизни — автоматически ниже 38% или нажатием</div><div class="cur-card">Пробел — рывок</div><div class="cur-card">E — поговорить с жителем рядом</div></div></div>`; $('panel').innerHTML=h;$('panel').style.display='block';panelOpen='settings';}
 try{const mv=Number(localStorage.getItem('ashen_music_volume')),sv=Number(localStorage.getItem('ashen_sfx_volume'));if(Number.isFinite(mv)&&localStorage.getItem('ashen_music_volume')!==null)AU.setMusicVolume(clamp(mv,0,1));if(Number.isFinite(sv)&&localStorage.getItem('ashen_sfx_volume')!==null)AU.setSfxVolume(clamp(sv,0,1));}catch(e){}
-function closePanel(){
+function closePanel(force){
+  if(panelOpen==='death'&&!force)return;
   if(panelOpen==='shop'){shopOpen=false;shopBlocked=false;pendingShopTarget=null;tapMove=null;}
   panelOpen=null;
+  $('panel').classList.remove('death-panel');
   paused=false;
   $('panel').style.display='none';
   $('panel').innerHTML='';
@@ -2646,6 +2705,7 @@ function refreshPanel(){
   else if(panelOpen==='ranks') renderLeaderboard();
   else if(panelOpen==='achievements') renderAchievements();
   else if(panelOpen==='flaskReward') renderFlaskReward();
+  else if(panelOpen==='death') renderDeathScreen();
 }
 
 /* --- Главное меню (список персонажей) --- */
