@@ -408,6 +408,7 @@ function tintSpr(spr,color,a){
   x.drawImage(spr,0,0);x.globalCompositeOperation='source-atop';x.globalAlpha=a||.4;x.fillStyle=color;x.fillRect(0,0,c.width,c.height);
   return c;
 }
+const pixelRows20=rows=>rows.map(row=>String(row).padEnd(20,'.').slice(0,20));
 const SPR={
   marauder:mkSpr([
     "................","....k....k......","...kRk..kRk.....","...kmmkkmmk.....","....kggggk......",
@@ -467,6 +468,38 @@ const SPR={
     "......kkkk......",".....kddddk.....","....kddddddk....","...kddkwwkddk...",
     "...kddddddddk...","....kddSSddk....","...kddkddkddk...","..kkddkddkddkk..",
     "....kddkddk......","....kdk..kdk.....","...kkk....kkk....","................"]),
+  hailrake:mkSpr(pixelRows20([
+    ".....kkkkkkkk......","....kwwwwwwwwk.....","...kwwwwwwwwwwk....",
+    "...kwkwwwwkwwkwk...","....kwwkkkkwwwwk...",".....kwwwwwwwk......",
+    "....kbbbbbbbbkk.....","...kbbkBBBBkbbbk....","...kbbbbbbbbbbbk....",
+    "..kbbbkkkkkkbbbkk...","..kbbkddddddkbbbkk..","...kkkddddddkkk.....",
+    ".....kddddddk.......",".....kddk..kddk......",".....kddk..kddk......",
+    "....kkk....kkk......."
+  ])),
+  brutus:mkSpr(pixelRows20([
+    ".....kkkkkkkkkk.....","....kssssssssssk....","...kssssssssssssk...",
+    "..kssssssssssssssk..","..kskwwksssskwkssk...","..kskwwksssskwkssk...",
+    "..ksssskkkkssssssk..",".ksskkssRRsskkssssk..",".kssssssssssssssssk.",
+    "kssskmmmmmmmmksssssk","ksskkmmmmmmmmmmkssk..","ksskkddddddddddkkssk.",
+    "..kkkddddddddddkkk...","...kddkddddddkddk.....","...kddkddddddkddk.....",
+    "..kkkddk....kddkkk....","....kddk....kddk......","....kkkk....kkkk......"
+  ])),
+  fairgraves:mkSpr(pixelRows20([
+    "......kkkkkkkk......",".....ksssssssskk....","....ksssssssssssk...",
+    "...ksssskkkksssssk..","...ksskkwwkkwwkssk...", "...ksssssssssssssk..",
+    "....kssSssssSssk.....",".....kksssssskk......","....kbbbbbbbbbbk.....",
+    "...kbbkBBBBBBkbbk....","...kbbbbbbbbbbbbk....","...kbbkddddddkbbk....",
+    "...kbbkddddddkbbk....","....kkkddddddkkk......",".....kddk..kddk.......",
+    "....kkk....kkk........"
+  ])),
+  merveil:mkSpr(pixelRows20([
+    ".......bbbbbb.......","......kbbbbbbk......",".....kbbbbbbbbk.....",
+    "....kbbkwwkwwbk.....","....kbbbbbbbbbbk....",".....kbbppppbbk.....",
+    "......kbbbbbbk......","....kkkbbbbbbkkk.....","...kbbbkkkkkkbbb.....",
+    "..kbbbbbbbbbbbbbbk...","..kbbkddddddddkbbk...","...kbbkddddddkbbk....",
+    "....kbbddddddbbk.....",".....kbbddddbbk......","......kbbddbbk.......",
+    ".......kbbbbk........","......kbb..bbk.......",".....kkk....kkk......"
+  ])),
   chest:mkSpr([
     "..kkkkkkkkkkkk..",".kmmmmmmmmmmmmk.",".kmhhhmmmmhhhmk.",".kmmmmmmmmmmmmk.",".kkkkkkkkkkkkkk.",
     ".kmmmmyyyymmmmk.",".kmmmmyyyymmmmk.",".kmmmmyyyymmmmk.",".kmmmmmmmmmmmmk.","..kkkkkkkkkkkk.."]),
@@ -569,22 +602,23 @@ const CUR={
 
 /* ---- Зоны Акта I ---- */
 const ZONES={
-  twilight:{n:'Сумрачное взморье',theme:'strand',tier:0,wp:false,steps:42,mobs:['drowned','cannibal'],boss:{n:'Хиллок',hp:430,dmg:5,firstBoss:true}},
+  twilight:{n:'Сумрачное взморье',theme:'strand',tier:0,wp:false,steps:42,mobs:['drowned','cannibal'],boss:{n:'Хиллок',hp:430,dmg:5,firstBoss:true,spr:'hillock'}},
   watch:{n:'Застава Львиного глаза',theme:'town',tier:0,town:true,wp:true,steps:22,mobs:[],boss:null},
   coast:{n:'Побережье',theme:'coast',tier:1,wp:true,steps:46,mobs:['drowned','cannibal','sand_spitter','crab'],boss:null},
   mud:{n:'Илистые низины',theme:'mud',tier:2,wp:true,steps:50,mobs:['rhoa','crab','sand_spitter'],boss:null},
-  tidal:{n:'Прибрежный остров',theme:'coast',tier:2,wp:true,steps:42,mobs:['crab','drowned','sand_spitter'],boss:{n:'Хейлрейк, Отморозок',hp:390,dmg:16},nextZone:'coast'},
+  tidal:{n:'Прибрежный остров',theme:'coast',tier:2,wp:true,steps:42,mobs:['crab','drowned','sand_spitter'],boss:{n:'Хейлрейк, Отморозок',hp:390,dmg:16,spr:'hailrake'},nextZone:'coast'},
   fetid:{n:'Смрадная заводь',theme:'mud',tier:3,wp:true,steps:42,mobs:['zombie','necromancer','goatman'],boss:null,nextZone:'mud'},
   submerged:{n:'Сырой проход',theme:'coast',tier:3,wp:true,steps:50,mobs:['deep','crab','siren_daughter'],boss:null},
-  flooded:{n:'Залитые глубины',theme:'cavern',tier:4,wp:true,steps:44,mobs:['deep','crab','sea_witch'],boss:{n:'Обитатель глубин',hp:680,dmg:21},nextZone:'submerged'},
+  flooded:{n:'Залитые глубины',theme:'cavern',tier:4,wp:true,steps:44,mobs:['deep','crab','sea_witch'],boss:{n:'Обитатель глубин',hp:680,dmg:21,spr:'crab'},nextZone:'submerged'},
   ledge:{n:'Утёс',theme:'ledge',tier:4,wp:true,steps:52,mobs:['goatman','goatman_shaman','archer'],boss:null},
   climb:{n:'Подъём',theme:'climb',tier:5,wp:true,steps:50,mobs:['burning','rhoa','archer'],boss:null},
-  prison:{n:'Нижняя тюрьма',theme:'prison',tier:6,wp:true,steps:54,mobs:['skeleton','archer','necromancer','goatman_shaman'],boss:{n:'Брутус, Смотритель',hp:1050,dmg:27}},
-  gate:{n:'Врата заключённых',theme:'ledge',tier:7,wp:true,steps:44,mobs:['burning','goatman','skeleton'],boss:null},
-  graveyard:{n:'Кладбище кораблей',theme:'coast',tier:8,wp:true,steps:52,mobs:['drowned','skeleton','siren_daughter'],boss:{n:'Капитан Фейргрейвс',hp:1150,dmg:28}},
+  prison:{n:'Нижняя тюрьма',theme:'prison',tier:6,wp:true,steps:50,mobs:['skeleton','archer','necromancer','goatman_shaman'],boss:null},
+  upper_prison:{n:'Верхняя тюрьма',theme:'prison',tier:7,wp:true,steps:56,mobs:['skeleton','archer','necromancer','goatman_shaman'],boss:{n:'Брутус, Смотритель',hp:1050,dmg:27,spr:'brutus'}},
+  gate:{n:'Врата заключённых',theme:'ledge',tier:8,wp:true,steps:44,mobs:['burning','goatman','skeleton'],boss:null},
+  graveyard:{n:'Кладбище кораблей',theme:'coast',tier:9,wp:true,steps:52,mobs:['drowned','skeleton','siren_daughter'],boss:{n:'Капитан Фейргрейвс',hp:1150,dmg:28,spr:'fairgraves'}},
   graveyard_cave:{n:'Пещера кладбища кораблей',theme:'cavern',tier:8,wp:true,steps:42,mobs:['deep','skeleton','sea_witch'],boss:null,nextZone:'graveyard'},
   wrath:{n:'Пещера Злобы',theme:'cavern',tier:9,wp:true,steps:48,mobs:['deep','sea_witch','siren_daughter'],boss:null},
-  cavern:{n:'Пещера Гнева',theme:'cavern',tier:10,wp:false,steps:58,mobs:['deep','crab','sea_witch'],boss:{n:'Мервейл, Сирена',hp:1650,dmg:33}}
+  cavern:{n:'Пещера Гнева',theme:'cavern',tier:11,wp:false,steps:58,mobs:['deep','crab','sea_witch'],boss:{n:'Мервейл, Сирена',hp:1650,dmg:33,spr:'merveil'}}
 };
 const THEMES={
   strand:{base:'#1e1a15',acc:'#8a7858',dark:'#2a241c',wall:'#231f1b',wall2:'#181512'},
@@ -617,17 +651,17 @@ const ACT1=[
   {id:'twilight',x:30,y:330},{id:'watch',x:92,y:355},{id:'coast',x:158,y:326},
   {id:'mud',x:226,y:340},{id:'submerged',x:292,y:300},{id:'flooded',x:292,y:226},
   {id:'ledge',x:226,y:202},{id:'climb',x:160,y:184},{id:'prison',x:94,y:166},
-  {id:'gate',x:30,y:120},{id:'graveyard',x:96,y:72},{id:'graveyard_cave',x:164,y:48},
+  {id:'upper_prison',x:35,y:132},{id:'gate',x:30,y:94},{id:'graveyard',x:96,y:60},{id:'graveyard_cave',x:164,y:48},
   {id:'wrath',x:234,y:48},{id:'cavern',x:306,y:48},{id:'tidal',x:166,y:390},
   {id:'fetid',x:238,y:390}
 ];
 const ACT1_LINKS=[
   ['twilight','watch'],['watch','coast'],['coast','mud'],['mud','submerged'],
-  ['submerged','ledge'],['ledge','climb'],['climb','prison'],['prison','gate'],
+  ['submerged','ledge'],['ledge','climb'],['climb','prison'],['prison','upper_prison'],['upper_prison','gate'],
   ['gate','graveyard'],['graveyard','wrath'],['wrath','cavern'],
   ['submerged','flooded'],['graveyard','graveyard_cave'],['coast','tidal'],['mud','fetid']
 ];
-const ZONE_ORDER=['twilight','watch','coast','mud','submerged','ledge','climb','prison','gate','graveyard','wrath','cavern'];
+const ZONE_ORDER=['twilight','watch','coast','mud','submerged','ledge','climb','prison','upper_prison','gate','graveyard','wrath','cavern'];
 
 /* ---- Дерево пассивок ---- */
 const BRANCHES=[
@@ -687,7 +721,7 @@ const QUESTS=[
   {id:'q2',n:'Милосердная миссия',d:'Найти и победить Хейлрейка на Прибрежном острове',type:'boss',target:'tidal',rw:{xp:260,pts:1,cur:'alch'}},
   {id:'q3',n:'Разбивая яйца',d:'Найти и осмотреть три гнезда роа в Илистых низинах',type:'nests',target:'mud',rw:{xp:220,pts:1}},
   {id:'q4',n:'Обитатель глубин',d:'Победить древнюю тварь в Залитых глубинах',type:'boss',target:'flooded',rw:{xp:620,pts:1,cur:'chaos'}},
-  {id:'q5',n:'Заключённый в клетке',d:'Одолеть Брутуса в Нижней тюрьме',type:'boss',target:'prison',rw:{xp:900,pts:1,cur:'chaos'}},
+  {id:'q5',n:'Заключённый в клетке',d:'Одолеть Брутуса в Верхней тюрьме',type:'boss',target:'upper_prison',rw:{xp:900,pts:1,cur:'chaos'}},
   {id:'q6',n:'Потерпевший кораблекрушение',d:'Найти Всепламя в пещере кладбища кораблей и победить Фейргрейвса',type:'boss',target:'graveyard',rw:{xp:1100,pts:1}},
   {id:'q7',n:'Песнь сирены',d:'Победить Мервейл в Пещере Гнева',type:'boss',target:'cavern',rw:{xp:1700,pts:2,cur:'exalt'}},
   {id:'q8',n:'Грязная работа',d:'Зачистить Смрадную заводь от тварей',type:'clear',target:'fetid',rw:{xp:420,pts:1}}
