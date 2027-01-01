@@ -623,7 +623,7 @@ const QUESTS=[
   {id:'q0',n:'Смерть на берегу',d:'Одолеть Хиллока на Сумрачном взморье',type:'boss',target:'twilight',rw:{xp:180,pts:1,cur:'alch'}},
   {id:'q1',n:'Враг у ворот',d:'Добраться до Заставы Львиного глаза',type:'enter',target:'watch',rw:{xp:120,pts:1}},
   {id:'q2',n:'Милосердная миссия',d:'Найти и победить Хейлрейка на Прибрежном острове',type:'boss',target:'tidal',rw:{xp:260,pts:1,cur:'alch'}},
-  {id:'q3',n:'Разбивая яйца',d:'Исследовать гнёзда роа в Илистых низинах',type:'enter',target:'mud',rw:{xp:220,pts:1}},
+  {id:'q3',n:'Разбивая яйца',d:'Найти и осмотреть три гнезда роа в Илистых низинах',type:'nests',target:'mud',rw:{xp:220,pts:1}},
   {id:'q4',n:'Обитатель глубин',d:'Победить древнюю тварь в Залитых глубинах',type:'boss',target:'flooded',rw:{xp:620,pts:1,cur:'chaos'}},
   {id:'q5',n:'Заключённый в клетке',d:'Одолеть Брутуса в Нижней тюрьме',type:'boss',target:'prison',rw:{xp:900,pts:1,cur:'chaos'}},
   {id:'q6',n:'Потерпевший кораблекрушение',d:'Победить капитана Фейргрейвса на кладбище кораблей',type:'boss',target:'graveyard',rw:{xp:1100,pts:1}},
@@ -713,7 +713,7 @@ function saveCur(force){
 /* ============ СОСТОЯНИЕ МИРА ============ */
 const T=32;
 const iso=(x,y)=>[(x-y)*.5,(x+y)*.25];
-let P=null,mobs=[],drops=[],shots=[],fx=[],pt=[],decals=[],dead=[],props=[],chests=[],vendors=[],map=new Set(),goal=null;
+let P=null,mobs=[],drops=[],shots=[],fx=[],pt=[],decals=[],dead=[],props=[],chests=[],vendors=[],map=new Set(),goal=null,pendingQuestNest=null;
 let camX=0,camY=0,shake=0,uid=1,zoneDef=ZONES.twilight;
 let joy=null,tapMove=null,pointerDownPos=null,pointerDragged=false,pendingWorldMove=null,pendingShopTarget=null,skillPress=null,skillPressTimer=null,skillTipSlot=-1,skillTipUntil=0,keys={},msg='',msgT=0,paused=true,selectedCur=null,selectedGemSlot=-1,pendingNode=null,deathT=0;
 let gcd=[0,0,0,0,0],dashCd=0,dashIFrames=0,lastDropT=0,superCd=0,lastWorldTap=0;
@@ -772,7 +772,7 @@ function spawnBoss(b,x,y){
     xp:Math.round(b.hp*.8),gold:120,boss:true,firstBoss:!!b.firstBoss,r:18,v:32,cd:2,aggro:false,pack:0,flash:0,atk:0,ph:0,slam:0});
 }
 function genWorld(z){
-  map=new Set();mobs=[];drops=[];shots=[];fx=[];pt=[];decals=[];dead=[];props=[];chests=[];vendors=[];goal=null;
+  map=new Set();mobs=[];drops=[];shots=[];fx=[];pt=[];decals=[];dead=[];props=[];chests=[];vendors=[];goal=null;pendingQuestNest=null;
   const steps=z.steps||48;
   let i=0,j=0;const way=Math.random()<.5;
   let sx=0,sy=0,ex=0,ey=0;
@@ -859,6 +859,16 @@ function genWorld(z){
     for(let n=0;n<features.length&&cells.length;n++){
       const at=ri(0,cells.length-1),cell=cells.splice(at,1)[0];
       props.push({x:cell[0]*T+rr(-8,8),y:cell[1]*T+rr(-8,8),shoreFeature:features[n],seed:rr(0,100)});
+    }
+  }
+  // Три гнезда роа появляются только после принятия поручения Таркли.
+  if(z.id==='mud'&&S.quests.q3?.accepted&&!S.quests.q3?.done){
+    const found=Math.min(3,Math.max(0,Number(S.quests.q3.nests)||0));
+    const cells=Array.from(map).map(key=>key.split(',').map(Number))
+      .filter(([a,b])=>Math.hypot(a*T-sx,b*T-sy)>92&&Math.hypot(a*T-ex,b*T-ey)>72);
+    for(let n=found;n<3&&cells.length;n++){
+      const cell=cells.splice(ri(0,cells.length-1),1)[0];
+      props.push({x:cell[0]*T+rr(-5,5),y:cell[1]*T+rr(-5,5),questNest:true,nestIndex:n+1});
     }
   }
   // Декоративные камни
@@ -1236,6 +1246,14 @@ function trySuper(){
 }
 
 /* ============ КВЕСТЫ ============ */
+function collectRhoaNest(nest){
+  if(!nest||!S||S.zone!=='mud'||!S.quests.q3?.accepted||S.quests.q3?.done)return;
+  const at=props.indexOf(nest);if(at>=0)props.splice(at,1);
+  const q=S.quests.q3;q.nests=Math.min(3,(Number(q.nests)||0)+1);
+  burst(nest.x,nest.y,5,'#c7a46d',12,48,.5,34,90,1.4);sfx('pickup');
+  if(q.nests>=3){say('Все три гнезда найдены. Задание выполнено!');checkQuest('nests','mud');}
+  else{say('Гнездо роа найдено · '+q.nests+'/3');saveCur(true);}
+}
 function checkQuest(type,target){
   if(!S)return;
   for(const q of QUESTS){
@@ -1278,7 +1296,7 @@ function update(dt){
   let dx=(keys.d?1:0)-(keys.a?1:0),dy=(keys.s?1:0)-(keys.w?1:0);if(joy){dx=(joy.x-joy.sx)/34;dy=(joy.y-joy.sy)/34;}
   const raw=Math.min(1,Math.hypot(dx,dy)),moveSpeed=150*(1+(B.spd||0)/100)*(P.buffSpd>0?1.45:1);
   if(keys[' '])doDash();
-  if(raw>.08){pendingShopTarget=null;const wx=dx/2+dy,wy=dy-dx/2,l=Math.hypot(wx,wy)||1;moveEnt(P,wx/l*moveSpeed*dt,wy/l*moveSpeed*dt);P.step+=dt*11;if(Math.abs(dx)>.1)P.face=dx>0?1:-1;if(!joy)tapMove=null;}
+  if(raw>.08){pendingShopTarget=null;pendingQuestNest=null;const wx=dx/2+dy,wy=dy-dx/2,l=Math.hypot(wx,wy)||1;moveEnt(P,wx/l*moveSpeed*dt,wy/l*moveSpeed*dt);P.step+=dt*11;if(Math.abs(dx)>.1)P.face=dx>0?1:-1;if(!joy)tapMove=null;}
   else if(tapMove&&!joy){const tx=tapMove.x-P.x,ty=tapMove.y-P.y,dist=Math.hypot(tx,ty);if(dist<8)tapMove=null;else{const vx=tx/(dist||1),vy=ty/(dist||1),oldX=P.x,oldY=P.y;moveEnt(P,vx*moveSpeed*dt,vy*moveSpeed*dt);if(P.x===oldX&&P.y===oldY)tapMove=null;else{P.step+=dt*11;P.face=vx-vy>0?1:-1;}}}
 
   // Камни срабатывают только от отдельного нажатия; удержание не запускает автоповтор.
@@ -1328,6 +1346,9 @@ function update(dt){
   // Торговец открывается только после явного нажатия на прилавок.
   if(pendingShopTarget&&!shopOpen&&Math.hypot(P.x-pendingShopTarget.x,P.y-pendingShopTarget.y)<62){
     pendingShopTarget=null;tapMove=null;openShop();
+  }
+  if(pendingQuestNest&&Math.hypot(P.x-pendingQuestNest.x,P.y-pendingQuestNest.y)<34){
+    const nest=pendingQuestNest;pendingQuestNest=null;tapMove=null;collectRhoaNest(nest);
   }
 
   // Враги: разные архетипы требуют разного ответа игрока.
@@ -1590,6 +1611,19 @@ function draw(){
     const s=iso(m.x,m.y),x=Math.round(s[0]+ox),y=Math.round(s[1]+oy);
     if(x<-70||x>VW+70||y<-70||y>VH+70)continue;
 
+    if(m.questNest){
+      const near=Math.hypot(P.x-m.x,P.y-m.y)<58;
+      oval(x,y+2,15,5,'rgba(0,0,0,.52)');
+      g.fillStyle='#59452d';g.fillRect(x-13,y-5,26,5);
+      g.strokeStyle='#9a7950';g.lineWidth=2;g.beginPath();g.moveTo(x-13,y-4);g.lineTo(x-7,y-14);g.lineTo(x+7,y-14);g.lineTo(x+13,y-4);g.stroke();
+      for(let k=0;k<3;k++){
+        const ex=x-7+k*7,ey=y-7-(k===1?2:0);
+        g.fillStyle=k===1?'#e4d7b6':'#b9a783';g.beginPath();g.ellipse(ex,ey,4,6,-.18,0,Math.PI*2);g.fill();
+        g.strokeStyle='#65513b';g.lineWidth=1;g.stroke();g.fillStyle='#77634a';g.fillRect(ex,ey-1,2,1);
+      }
+      if(near){g.font='700 7px "Pixelify Sans",serif';g.textAlign='center';g.fillStyle='#e4c990';g.fillText('ГНЕЗДО РОА',x,y-22);g.fillStyle='#fff0c8';g.fillText('НАЖМИ',x,y-31);}
+      continue;
+    }
     if(m.townProp){
       g.save();
       if(m.townProp==='tent'){
@@ -2252,7 +2286,7 @@ const TOWN_NPCS={
   bestel:{name:'Бестель',role:'Моряк и рассказчик',color:'#d9b47b',
     lines:'Я сочинил бы балладу о твоём прибытии, да сначала нужно пережить эту ночь. У меня найдётся история о кораблекрушении и капитане, который не пожелал покоиться с миром.'}
 };
-const NPC_QUESTS={tarkleigh:['q0','q1','q3','q4','q5','q8'],nessa:['q2','q7'],bestel:['q6']};
+const NPC_QUESTS={tarkleigh:['q0','q1','q3','q5','q8'],nessa:['q2','q7'],bestel:['q4','q6']};
 function interactTownNpc(id){
   if(!S||!zoneDef.town)return;
   const npc=id?props.find(p=>p.npc===id):props.filter(p=>p.npc)
@@ -2943,6 +2977,17 @@ cv.addEventListener('pointerdown',e=>{
   if(x<=Math.min(144,VW*.45)&&y>=89&&y<=124){lastWorldTap=0;openPanel('map');return;}
   if(pointsAvail()>0&&x>=VW/2-82&&x<=VW/2+82&&y>=55&&y<=88){lastWorldTap=0;openPanel('tree');return;}
 
+  if(S.zone==='mud'&&S.quests.q3?.accepted&&!S.quests.q3?.done){
+    const ox=VW/2-camX,oy=VH/2-camY;
+    const nest=props.filter(p=>p.questNest).map(p=>{const q=iso(p.x,p.y);return {p,x:q[0]+ox,y:q[1]+oy};})
+      .find(v=>Math.hypot(x-v.x,y-v.y)<18);
+    if(nest){
+      lastWorldTap=0;joy=null;pointerDownPos=null;pointerDragged=false;
+      if(Math.hypot(P.x-nest.p.x,P.y-nest.p.y)<56){tapMove=null;pendingQuestNest=null;collectRhoaNest(nest.p);}
+      else{pendingQuestNest=nest.p;tapMove={x:nest.p.x,y:nest.p.y};say('Подойди к гнезду роа');}
+      return;
+    }
+  }
   if(zoneDef.town){
     const ox=VW/2-camX,oy=VH/2-camY;
     const vendor=vendors.map(p=>{const q=iso(p.x,p.y);return {p,x:q[0]+ox,y:q[1]+oy};})
@@ -2959,7 +3004,7 @@ cv.addEventListener('pointerdown',e=>{
   }
   const now=performance.now();
   if(S.super&&now-lastWorldTap<380){lastWorldTap=0;joy=null;tapMove=null;pendingShopTarget=null;trySuper();return;}
-  lastWorldTap=now;pendingShopTarget=null;
+  lastWorldTap=now;pendingShopTarget=null;pendingQuestNest=null;
   pointerDownPos={x,y};pointerDragged=false;
   const sx=x-(VW/2-camX),sy=y-(VH/2-camY);
   pendingWorldMove={x:sx+2*sy,y:2*sy-sx};joy=null;
