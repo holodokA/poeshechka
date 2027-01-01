@@ -1193,7 +1193,7 @@ function update(dt){
         say('Камень поддержки: '+d.name);
       }else if(d.kind==='super'){
         S.super={k:d.gk,lv:1};
-        say('ПЕПЕЛЬНЫЙ РАЗЛОМ! Двойной тап — активация');
+        if(!S.superHintSeen){say('Пепельный Разлом: двойной тап или шестой слот');S.superHintSeen=true;saveCur(true);}else say('ПЕПЕЛЬНЫЙ РАЗЛОМ!');
         saveCur(true);
       }else{
         S.inv.push(d.item);
@@ -1694,8 +1694,8 @@ function draw(){
 let HUD={skills:[],flasks:[]};
 const ORB_R=26;
 function layoutHUD(){
-  const s=32,gap=5,tot=5*s+4*gap,x0=(VW-tot)/2,y0=VH-112;
-  HUD.skills=Array.from({length:5},(_,i)=>({x:x0+i*(s+gap),y:y0,w:s,h:s}));
+  const s=32,gap=5,count=6,tot=count*s+(count-1)*gap,x0=(VW-tot)/2,y0=VH-112;
+  HUD.skills=Array.from({length:count},(_,i)=>({x:x0+i*(s+gap),y:y0,w:s,h:s}));
   const fw=25,fh=29,fg=5,ft=FLASKS.length*fw+(FLASKS.length-1)*fg,fx=(VW-ft)/2,fy=VH-38;
   HUD.flasks=Array.from({length:FLASKS.length},(_,i)=>({x:fx+i*(fw+fg),y:fy,w:fw,h:fh}));
 }
@@ -1716,6 +1716,8 @@ function drawOrb(cx,cy,r,ratio,col,col2){
   g.restore();
   g.beginPath();g.arc(cx,cy,r,0,7);g.strokeStyle='#241b14';g.lineWidth=3;g.stroke();
   g.beginPath();g.arc(cx,cy,r-1.5,0,7);g.strokeStyle='#8a6c3a';g.lineWidth=1;g.stroke();
+  g.beginPath();g.arc(cx,cy,r-3.5,Math.PI*1.08,Math.PI*1.88);g.strokeStyle='rgba(255,230,180,.42)';g.lineWidth=1.2;g.stroke();
+  g.beginPath();g.arc(cx,cy,r+1.5,0,7);g.strokeStyle='rgba(0,0,0,.75)';g.lineWidth=2;g.stroke();
   g.beginPath();g.arc(cx-r*.3,cy-r*.35,r*.55,0,7);g.fillStyle='rgba(255,255,255,0.06)';g.fill();
 }
 function drawHUD(now){
@@ -1749,19 +1751,11 @@ function drawHUD(now){
   g.fillText('💰 '+(Number.isFinite(S.gold)?S.gold:0),bx+bw-4,by+bh+21);
   g.textAlign='left';
   g.fillText(zoneDef.n,bx+4,by+bh+21);
-  if(S.super){
-    const label=superCd>0?'РАЗЛОМ: '+superCd.toFixed(1)+'с':'ДВОЙНОЙ ТАП • ПЕПЕЛЬНЫЙ РАЗЛОМ';
-    g.font='700 9px "Inter",Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';
-    const w=Math.min(VW-16,g.measureText(label).width+14);
-    g.fillStyle='rgba(20,10,7,.82)';g.fillRect((VW-w)/2,VH-153,w,16);
-    g.strokeStyle='#b85b29';g.lineWidth=1;g.strokeRect((VW-w)/2+.5,VH-152.5,w-1,15);
-    g.fillStyle=superCd>0?'#d9b98a':'#ffb36b';g.fillText(label,VW/2,VH-145);
-  }
 
-  // Hotbar skills
-  for(let i=0;i<5;i++){
+  // Hotbar skills + Пепельный Разлом
+  for(let i=0;i<HUD.skills.length;i++){
     const sk=HUD.skills[i];
-    const gem=S.gems[i];
+    const gem=i===5?(S.super?{k:'super_ash',lv:S.super.lv||1}:null):S.gems[i];
     g.fillStyle='#1a120e';g.fillRect(sk.x,sk.y,sk.w,sk.h);
     if(gem&&gem.k){
       const G=GEMS[gem.k];
@@ -2414,10 +2408,11 @@ cv.addEventListener('pointerdown',e=>{
   const x=(e.clientX-r.left)/r.width*VW;
   const y=(e.clientY-r.top)/r.height*VH;
   // Скиллы
-  for(let i=0;i<5;i++){
+  for(let i=0;i<HUD.skills.length;i++){
     const sk=HUD.skills[i];
     if(x>=sk.x&&x<=sk.x+sk.w&&y>=sk.y&&y<=sk.y+sk.h){
       lastWorldTap=0;
+      if(i===5){trySuper();return;}
       if(S.gems[i]&&S.gems[i].k)castGem(i);
       return;
     }
