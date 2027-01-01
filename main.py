@@ -29,6 +29,12 @@ CLASSES = {
     "templar":  {"name": "Templar", "title": "Тамплиер", "color": "#f1c40f",
                  "str": 12, "agi": 10, "int": 12, "vit": 12, "hp": 125, "mana": 65,
                  "start_gems": ["cleave", "fireball"]},
+    "duelist":  {"name": "Duelist", "title": "Дуэлянт", "color": "#c58d68",
+                 "str": 12, "agi": 12, "int": 8, "vit": 10, "hp": 115, "mana": 52,
+                 "start_gems": ["double_strike", "cleave"]},
+    "shadow":   {"name": "Shadow", "title": "Тень", "color": "#78a7a4",
+                 "str": 8, "agi": 14, "int": 12, "vit": 9, "hp": 105, "mana": 72,
+                 "start_gems": ["double_strike", "fireball"]},
 }
 
 SKILLS = {
@@ -269,6 +275,7 @@ class LeaderboardCharacter(BaseModel):
     zone: str = "Застава Львиного глаза"
     skills: list[str] = Field(default_factory=list)
     passives: list[str] = Field(default_factory=list)
+    equipment: list[str] = Field(default_factory=list)
     strength: int = 0
     dexterity: int = 0
     intelligence: int = 0
@@ -298,6 +305,7 @@ def _public_leaderboard_char(c, rank):
         "zone": c.get("zone", ""),
         "skills": c.get("skills", []),
         "passives": c.get("passives", []),
+        "equipment": c.get("equipment", []),
         "stats": {
             "strength": c.get("strength", 0),
             "dexterity": c.get("dexterity", 0),
@@ -318,9 +326,12 @@ async def sync_leaderboard(req: LeaderboardSyncReq):
             class_id = str(item.class_id or "")
             if not cid or not name or class_id not in CLASSES:
                 continue
-            skills = [sid for sid in item.skills[:6] if sid in SKILLS]
-            passive_ids = {node["id"] for node in PASSIVE_TREE}
-            passives = [pid for pid in item.passives[:80] if pid in passive_ids]
+            def safe_id(value):
+                value = str(value or "").strip().lower()
+                return value[:48] if value and value.replace("_", "").isalnum() else None
+            skills = [sid for sid in (safe_id(v) for v in item.skills[:6]) if sid]
+            passives = [pid for pid in (safe_id(v) for v in item.passives[:80]) if pid]
+            equipment = [" ".join(str(v or "").split())[:100] for v in item.equipment[:6] if str(v or "").strip()]
             LEADERBOARD[cid] = {
                 "id": cid,
                 "name": name,
@@ -330,6 +341,7 @@ async def sync_leaderboard(req: LeaderboardSyncReq):
                 "zone": str(item.zone or "")[:64],
                 "skills": skills,
                 "passives": passives,
+                "equipment": equipment,
                 "strength": max(0, min(9999, int(item.strength))),
                 "dexterity": max(0, min(9999, int(item.dexterity))),
                 "intelligence": max(0, min(9999, int(item.intelligence))),
