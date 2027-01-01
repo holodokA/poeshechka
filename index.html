@@ -406,6 +406,22 @@ const SPR={
   goatman:mkSpr([".......kkkk......","......ksssskk....",".....ksswwssk....",".....ksskkssk....","......ksssskk....","....kkkmmmmkk....","...kmmkddddkmmk..","...kmmkddddkmmk..","....kmmddddmmk...",".....kddkkddk....",".....kdd..ddk....",".....kmm..mmk....","....kkk....kkk...","................"]),
   shaman:mkSpr(["......kkkk.......",".....kppppk......","....kppppppk.....","...kppkwwkppk....","...kppkppkppk....","....kppppppk.....","...kmmppppmmk....","..kmmkddddkmmk...","..kmmkddddkmmk...","...kkkddddkkk....",".....kddkddk.....","....kk..kk..kk..."]),
   siren:mkSpr(["......kkkk.......",".....kbbbbk......","....kbbbbbbk.....","...kbkwwkwwbk....","...kbbbbbbbbk....","....kbbppbbk.....","...kbbddddbbk....","..kbbkddddkbbk...","..kbbkddddkbbk...","...kbbddddbbk....","....kk....kk.....","...kk......kk...."]),
+  templar:mkSpr([
+    "......kkkk......",".....kwwwwk.....","....kwwwwwwk....","..kkkwwwwwwkkk..",
+    "..kwwkRRkwwkwwk.","..kwwkwwkwwkwwk.","...kwwwwwwwwk...",
+    "..kkkmmmmmmkkk..","..kmmkddddkmmk...","..kmmkddddkmmk...",
+    "...kkkddddkkk....","....kddkddk......","...kmmk..kmmk....",
+    "...kmmk..kmmk....","...kkk....kkk....","................"]),
+  duelist:mkSpr([
+    "......kkkk......",".....ksssskk....","....ksssssSsk...","...ksskkkksssk..",
+    "...ksswwwwsssk..","....ksssssssk...",".....kddddd......",
+    "...kkkdddddk.....","....kddkddk......","....kddkddk......",
+    "...kkddkddkk.....","..kmmkddkddkmmk..","..kmmk..k..kmmk..",
+    "...kk...k...kk...",".......kk........","................"]),
+  shadow:mkSpr([
+    "......kkkk......",".....kddddk.....","....kddddddk....","...kddkwwkddk...",
+    "...kddddddddk...","....kddSSddk....","...kddkddkddk...","..kkddkddkddkk..",
+    "....kddkddk......","....kdk..kdk.....","...kkk....kkk....","................"]),
   chest:mkSpr([
     "..kkkkkkkkkkkk..",".kmmmmmmmmmmmmk.",".kmhhhmmmmhhhmk.",".kmmmmmmmmmmmmk.",".kkkkkkkkkkkkkk.",
     ".kmmmmyyyymmmmk.",".kmmmmyyyymmmmk.",".kmmmmyyyymmmmk.",".kmmmmmmmmmmmmk.","..kkkkkkkkkkkk.."]),
@@ -424,9 +440,9 @@ const CLASSES={
   marauder:{n:'Дикарь',t:'Marauder',spr:'marauder',tint:'#a03020',str:16,agi:8,int:6,hp:130,mana:40,gems:['ground_slam','cleave'],d:'Тяжёлый урон вблизи'},
   ranger:{n:'Рейнджер',t:'Ranger',spr:'ranger',tint:'#2e7d32',str:8,agi:16,int:10,hp:105,mana:55,gems:['burning_arrow','rain_of_arrows'],d:'Стрелы и уклонение'},
   witch:{n:'Ведьма',t:'Witch',spr:'witch',tint:'#6a3d9a',str:6,agi:8,int:18,hp:95,mana:90,gems:['fireball','ice_nova'],d:'Огонь и лёд'},
-  templar:{n:'Тамплиер',t:'Templar',spr:'marauder',tint:'#c8a24a',str:12,agi:10,int:12,hp:120,mana:62,gems:['cleave','ice_nova'],d:'Смесь стали и магии'},
-  duelist:{n:'Дуэлянт',t:'Duelist',spr:'ranger',tint:'#a03020',str:12,agi:12,int:8,hp:110,mana:50,gems:['double_strike','cleave'],d:'Быстрые удары'},
-  shadow:{n:'Тень',t:'Shadow',spr:'witch',tint:'#2f6f6f',str:8,agi:14,int:12,hp:100,mana:72,gems:['double_strike','fireball'],d:'Клинок из тьмы'}
+  templar:{n:'Тамплиер',t:'Templar',spr:'templar',tint:'#c8a24a',str:12,agi:10,int:12,hp:120,mana:62,gems:['cleave','ice_nova'],d:'Смесь стали и магии'},
+  duelist:{n:'Дуэлянт',t:'Duelist',spr:'duelist',tint:'#a03020',str:12,agi:12,int:8,hp:110,mana:50,gems:['double_strike','cleave'],d:'Быстрые удары'},
+  shadow:{n:'Тень',t:'Shadow',spr:'shadow',tint:'#2f6f6f',str:8,agi:14,int:12,hp:100,mana:72,gems:['double_strike','fireball'],d:'Клинок из тьмы'}
 };
 const CLS_SPR={};
 for(const k in CLASSES)CLS_SPR[k]=tintSpr(SPR[CLASSES[k].spr],CLASSES[k].tint,.38);
@@ -2587,7 +2603,7 @@ cv.addEventListener('pointerdown',e=>{
   for(let i=0;i<FLASKS.length;i++){const fl=HUD.flasks[i];if(x>=fl.x&&x<=fl.x+fl.w&&y>=fl.y&&y<=fl.y+fl.h){lastWorldTap=0;useFlask(i);return;}}
   if(x<=Math.min(144,VW*.45)&&y>=89&&y<=124){lastWorldTap=0;openPanel('map');return;}
   if(pointsAvail()>0&&x>=VW/2-82&&x<=VW/2+82&&y>=55&&y<=88){lastWorldTap=0;openPanel('tree');return;}
-  if(zoneDef.town){const ox=VW/2-camX,oy=VH/2-camY;const npc=props.filter(p=>p.npc).map(p=>{const q=iso(p.x,p.y);return {p,x:q[0]+ox,y:q[1]+oy};}).find(v=>Math.hypot(x-v.x,y-v.y)<13);
+  if(zoneDef.town){const ox=VW/2-camX,oy=VH/2-camY;const npc=props.filter(p=>p.npc).map(p=>{const q=iso(p.x,p.y);return {p,x:q[0]+ox,y:q[1]+oy};}).find(v=>Math.hypot(x-v.x,y-v.y)<17);
     if(npc&&Math.hypot(P.x-npc.p.x,P.y-npc.p.y)<78){joy=null;tapMove=null;interactTownNpc(npc.p.npc);return;}}
   const now=performance.now();if(S.super&&now-lastWorldTap<380){lastWorldTap=0;joy=null;tapMove=null;trySuper();return;}
   lastWorldTap=now;pointerDownPos={x,y};pointerDragged=false;const sx=x-(VW/2-camX),sy=y-(VH/2-camY);pendingWorldMove={x:sx+2*sy,y:2*sy-sx};joy=null;try{cv.setPointerCapture(e.pointerId);}catch(err){}
