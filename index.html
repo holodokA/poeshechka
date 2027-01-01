@@ -2403,13 +2403,37 @@ function drawHUD(now){
   g.textAlign='left';
   g.fillText(zoneDef.n,bx+4,by+bh+21);
 
-  // Непринятые задания не появляются на HUD. Активная цель отображается без панели и рамки.
+  // Активная цель с коротким, проверяемым прогрессом.
   const activeQuest=QUESTS.find(q=>S.quests[q.id]&&S.quests[q.id].accepted&&!S.quests[q.id].done);
   if(activeQuest){
+    const qs=S.quests[activeQuest.id]||{};
+    let progress='';
+    if(activeQuest.id==='q3')progress=' · '+Math.min(3,Number(qs.nests)||0)+'/3 гнезда';
+    else if(activeQuest.id==='q6')progress=qs.allflame?' · Всепламя найдено':' · Найди Всепламя';
+    else if(activeQuest.id==='q8')progress=' · Очисти локацию';
+    else if(activeQuest.type==='boss')progress=' · Победи босса';
     g.save();g.textAlign='left';g.textBaseline='top';
     g.font='700 7px "Pixelify Sans",serif';g.fillStyle='#0a0806';g.fillText(activeQuest.n,8,90+1);
     g.fillStyle='#d8c49b';g.fillText(activeQuest.n,7,90);
-    g.font='6px "Inter",Arial,sans-serif';g.fillStyle='#92836b';g.fillText(activeQuest.d,7,100,VW*.68);
+    g.font='6px "Inter",Arial,sans-serif';g.fillStyle='#92836b';
+    g.fillText(activeQuest.d,7,100,VW*.68);
+    if(progress){g.fillStyle='#d6b77a';g.fillText(progress,7,110,VW*.68);}
+    g.restore();
+  }
+
+  // Полоса здоровья активного босса появляется только в бою.
+  const boss=mobs.find(m=>m.boss&&m.hp>0&&m.aggro);
+  if(boss){
+    const bw=Math.min(VW*.68,300),bh=7,bx=(VW-bw)/2,by=62;
+    const ratio=clamp(boss.hp/Math.max(1,boss.max),0,1);
+    g.save();g.textAlign='center';g.textBaseline='bottom';
+    g.font='700 9px "Pixelify Sans",serif';
+    g.fillStyle='#160b09';g.fillText(boss.n,VW/2+1,by-5+1);
+    g.fillStyle='#e2c9a4';g.fillText(boss.n,VW/2,by-5);
+    g.fillStyle='rgba(0,0,0,.82)';g.fillRect(bx-2,by-2,bw+4,bh+4);
+    g.fillStyle='#3b1715';g.fillRect(bx,by,bw,bh);
+    g.fillStyle='#a92c25';g.fillRect(bx,by,bw*ratio,bh);
+    g.fillStyle='#e66b50';g.fillRect(bx,by,bw*ratio,2);
     g.restore();
   }
 
