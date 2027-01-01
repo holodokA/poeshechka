@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel
 import time, random, uuid
 from pathlib import Path
@@ -90,15 +91,11 @@ PASSIVE_TREE = [
     {"id": "vit2", "name": "Живучесть", "stat": "vit", "val": 10, "req_lvl": 4, "pos": [2, 3]},
 ]
 
-# ============ ПЕРСОНАЖИ (в памяти) ============
 CHARACTERS = {}
 CURRENT = {"id": None}
 AUTO_CD = 1.2
 MOB_RESPAWN = 2.5
-
-# 🔥 ФИКС ФРИЗА: раньше было 8*3600 → 115к итераций × 12 персонажей = сервер висел.
-# Теперь максимум 60 секунд догоняем, остальное просто пропускаем.
-MAX_CATCHUP_SECONDS = 60.0
+MAX_CATCHUP_SECONDS = 30.0  # Защита от фриза: не симулируем часы оффлайна
 
 def new_character(name, class_id):
     c = CLASSES[class_id]
@@ -136,16 +133,15 @@ def level_up(p):
         p["level"] += 1
         p["xp_next"] = int(p["xp_next"] * 1.45)
         p["passive_points"] += 1
-        p["hp_max"] += 25; p["mana_max"] += 10
-        p["hp"] = p["hp_max"]; p["mana"] = p["mana_max"]
+        p["hp_max"] += 25
+        p["mana_max"] += 10
+        p["hp"] = p["hp_max"]
+        p["mana"] = p["mana_max"]
 
 def run_ticks(p, now):
-    """🔥 ПАТЧ: догоняем максимум 60 секунд, а не 8 часов. Иначе фриз."""
     mob = p["mob"]
     last = p["last_tick"]
-    elapsed = min(now - last, MAX_CATCHUP_SECONDS)
-    if elapsed < 0:
-        elapsed = 0
+    elapsed = min(max(0.0, now - last), MAX_CATCHUP_SECONDS)
     steps = int(elapsed / 0.25)
     t = now - steps * 0.25
     for _ in range(steps):
@@ -171,7 +167,8 @@ def run_ticks(p, now):
             if mob["hp"] > 0:
                 p["hp"] -= mob["damage"]
             if mob["hp"] <= 0:
-                p["xp"] += mob["xp"]; p["gold"] += mob["gold"]
+                p["xp"] += mob["xp"]
+                p["gold"] += mob["gold"]
                 level_up(p)
                 new_m = spawn_mob(p["zone_id"])
                 p["mob"] = new_m
@@ -195,68 +192,84 @@ def public_char(c):
         "gems_owned": c["gems_owned"], "hotbar": c["hotbar"], "gem_cds": c["gem_cds"],
     }
 
+@app.get("/api/health")
+async def health():
+    return {"ok": True}
+
 @app.get("/api/characters")
-def list_chars():
+async def list_chars():
     now = time.time()
-    out = []
-    for cid, c in CHARACTERS.items():
-        run_ticks(c, now)
-        out.append({
-            "id": cid, "name": c["name"], "class_id": c["class_id"],
-            "class_name": c["class_name"], "title": c["title"], "color": c["color"],
-            "level": c["level"], "hp": c["hp"], "hp_max": c["hp_max"],
-            "zone": c["zone"],
-        })
-    return {"characters": out, "current_id": CURRENT["id"]}
+    def _work():
+        out = []
+        for cid, c in CHARACTERS.items():
+            run_ticks(c, now)
+            out.append({
+                "id": cid, "name": c["name"], "class_id": c["class_id"],
+                "class_name": c["class_name"], "title": c["title"], "color": c["color"],
+                "level": c["level"], "hp": c["hp"], "hp_max": c["hp_max"],
+                "zone": c["zone"],
+            })
+        return {"characters": out, "current_id": CURRENT["id"]}
+    return await run_in_threadpool(_work)
 
 class CreateReq(BaseModel):
     name: str
     class_id: str
 
 @app.post("/api/characters")
-def create_char(req: CreateReq):
-    if req.class_id not in CLASSES: return {"ok": False, "error": "неизвестный класс"}
-    if len(CHARACTERS) >= 12: return {"ok": False, "error": "максимум 12"}
+async def create_char(req: CreateReq):
+    if req.class_id not in CLASSES:
+        return {"ok": False, "error": "неизвестный класс"}
+    if len(CHARACTERS) >= 12:
+        return {"ok": False, "error": "максимум 12"}
     c = new_character(req.name.strip()[:20] or None, req.class_id)
     return {"ok": True, "id": c["id"]}
 
 @app.post("/api/characters/{cid}/select")
-def select_char(cid: str):
-    if cid not in CHARACTERS: return {"ok": False}
+async def select_char(cid: str):
+    if cid not in CHARACTERS:
+        return {"ok": False}
     CURRENT["id"] = cid
     return {"ok": True}
 
 @app.delete("/api/characters/{cid}")
-def delete_char(cid: str):
+async def delete_char(cid: str):
     if cid in CHARACTERS:
         del CHARACTERS[cid]
-        if CURRENT["id"] == cid: CURRENT["id"] = None
+        if CURRENT["id"] == cid:
+            CURRENT["id"] = None
     return {"ok": True}
 
 @app.get("/api/state")
-def get_state():
+async def get_state():
     cid = CURRENT["id"]
-    if not cid or cid not in CHARACTERS: return {"error": "no_character"}
+    if not cid or cid not in CHARACTERS:
+        return {"error": "no_character"}
     c = CHARACTERS[cid]
     now = time.time()
-    run_ticks(c, now)
-    return {
-        "player": public_char(c), "mob": c["mob"],
-        "skills_meta": SKILLS, "passive_tree": PASSIVE_TREE,
-        "zones": ZONES, "zone_id": c["zone_id"], "server_time": now,
-    }
+    def _work():
+        run_ticks(c, now)
+        return {
+            "player": public_char(c), "mob": c["mob"],
+            "skills_meta": SKILLS, "passive_tree": PASSIVE_TREE,
+            "zones": ZONES, "zone_id": c["zone_id"], "server_time": now,
+        }
+    return await run_in_threadpool(_work)
 
 class HotbarReq(BaseModel):
     slot: int
     skill_id: str | None
 
 @app.post("/api/hotbar")
-def set_hotbar(req: HotbarReq):
+async def set_hotbar(req: HotbarReq):
     cid = CURRENT["id"]
-    if not cid: return {"ok": False}
+    if not cid:
+        return {"ok": False}
     p = CHARACTERS[cid]
-    if req.slot < 0 or req.slot > 3: return {"ok": False}
-    if req.skill_id and req.skill_id not in SKILLS: return {"ok": False}
+    if req.slot < 0 or req.slot > 3:
+        return {"ok": False}
+    if req.skill_id and req.skill_id not in SKILLS:
+        return {"ok": False}
     p["hotbar"][req.slot] = req.skill_id
     p["gem_cds"][str(req.slot)] = 0
     return {"ok": True}
@@ -265,41 +278,50 @@ class PassiveReq(BaseModel):
     node_id: str
 
 @app.post("/api/passive")
-def take_passive(req: PassiveReq):
+async def take_passive(req: PassiveReq):
     cid = CURRENT["id"]
-    if not cid: return {"ok": False}
+    if not cid:
+        return {"ok": False}
     p = CHARACTERS[cid]
-    if p["passive_points"] <= 0: return {"ok": False, "error": "нет очков"}
+    if p["passive_points"] <= 0:
+        return {"ok": False, "error": "нет очков"}
     node = next((n for n in PASSIVE_TREE if n["id"] == req.node_id), None)
-    if not node: return {"ok": False}
-    if req.node_id in p["passives"]: return {"ok": False}
-    if p["level"] < node["req_lvl"]: return {"ok": False, "error": "мало уровня"}
+    if not node or req.node_id in p["passives"]:
+        return {"ok": False}
+    if p["level"] < node["req_lvl"]:
+        return {"ok": False, "error": "мало уровня"}
     p["passives"].append(req.node_id)
     p["passive_points"] -= 1
     p[node["stat"]] = p.get(node["stat"], 0) + node["val"]
     if node["stat"] == "vit":
-        p["hp_max"] += node["val"] * 2; p["hp"] += node["val"] * 2
+        p["hp_max"] += node["val"] * 2
+        p["hp"] += node["val"] * 2
     return {"ok": True}
 
 class ZoneReq(BaseModel):
     zone_id: str
 
 @app.post("/api/zone")
-def change_zone(req: ZoneReq):
+async def change_zone(req: ZoneReq):
     cid = CURRENT["id"]
-    if not cid: return {"ok": False}
+    if not cid:
+        return {"ok": False}
     p = CHARACTERS[cid]
     z = get_zone(req.zone_id)
     if p["level"] < z["min_level"]:
         return {"ok": False, "error": f"Нужен уровень {z['min_level']}"}
-    p["zone_id"] = z["id"]; p["zone"] = z["name"]
+    p["zone_id"] = z["id"]
+    p["zone"] = z["name"]
     p["mob"] = spawn_mob(z["id"])
     return {"ok": True}
 
 @app.get("/api/classes")
-def get_classes():
+async def get_classes():
     return {"classes": CLASSES}
 
 BASE_DIR = Path(__file__).resolve().parent
 FRONTEND_DIR = BASE_DIR / "frontend"
+if not FRONTEND_DIR.exists():
+    FRONTEND_DIR = BASE_DIR
+
 app.mount("/", StaticFiles(directory=str(FRONTEND_DIR), html=True), name="static")
