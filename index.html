@@ -2325,7 +2325,7 @@ function layoutHUD(){
   HUD.skills=Array.from({length:count},(_,i)=>({x:x0+i*(s+gap),y:y0,w:s,h:s}));
   const fw=36,fh=42,fg=7,ft=FLASK_SLOT_COUNT*fw+(FLASK_SLOT_COUNT-1)*fg,fx=(VW-ft)/2,fy=VH-52;
   HUD.flasks=Array.from({length:FLASK_SLOT_COUNT},(_,i)=>({x:fx+i*(fw+fg),y:fy,w:fw,h:fh}));
-  HUD.pointButton={x:VW/2-12,y:58,w:24,h:24};
+  HUD.pointButton={x:VW-38,y:78,w:24,h:24};
 }
 function drawOrb(cx,cy,r,ratio,col,col2){
   // Защита всех координат и промежуточных значений: Canvas не принимает NaN/Infinity.
@@ -2410,7 +2410,7 @@ function drawHUD(now){
     let progress='';
     if(activeQuest.id==='q3')progress=' · '+Math.min(3,Number(qs.nests)||0)+'/3 гнезда';
     else if(activeQuest.id==='q6')progress=qs.allflame?' · Всепламя найдено':' · Найди Всепламя';
-    else if(activeQuest.id==='q8')progress=' · Очисти локацию';
+    else if(activeQuest.id==='q8')progress=' · Врагов осталось: '+mobs.filter(m=>m.hp>0).length;
     else if(activeQuest.type==='boss')progress=' · Победи босса';
     g.save();g.textAlign='left';g.textBaseline='top';
     g.font='700 7px "Pixelify Sans",serif';g.fillStyle='#0a0806';g.fillText(activeQuest.n,8,90+1);
@@ -2439,7 +2439,7 @@ function drawHUD(now){
 
   // Маленький знак «+» над древом: никакой плашки и текста.
   if(pointsAvail()>0){
-    const p=HUD.pointButton||{x:VW/2-12,y:58,w:24,h:24},cx=p.x+p.w/2,cy=p.y+p.h/2;
+    const p=HUD.pointButton||{x:VW-38,y:78,w:24,h:24},cx=p.x+p.w/2,cy=p.y+p.h/2;
     g.save();g.globalAlpha=.78+Math.sin(now*4)*.18;g.shadowColor='#e8bd62';g.shadowBlur=8;
     g.fillStyle='#24180b';g.beginPath();g.arc(cx,cy,8,0,Math.PI*2);g.fill();
     g.strokeStyle='#dfb65e';g.lineWidth=1.3;g.stroke();g.shadowBlur=0;
