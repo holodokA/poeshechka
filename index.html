@@ -982,11 +982,11 @@ function spawnDrop(x,y,rarity,forceKind,forceId){
     rarityKey='rare';
   }else if(has(CUR,rarityKey)&&!kind){
     kind='cur';itemId=rarityKey;rarityKey='rare';
-  }else if(['gem','sup','super'].includes(rarityKey)&&!kind){
+  }else if(['gem','sup','super','flask'].includes(rarityKey)&&!kind){
     kind=rarityKey;rarityKey=kind==='gem'?'magic':'unique';
   }
   if(kind&&has(CUR,kind)&&!itemId){itemId=kind;kind='cur';}
-  if(!['cur','gem','sup','super','equip',null].includes(kind))kind='equip';
+  if(!['cur','gem','sup','super','flask','equip',null].includes(kind))kind='equip';
   if(!kind)kind=Math.random()<.26?'cur':'equip';
 
   const ang=Math.random()*6.28,sp=16+Math.random()*22;
@@ -1012,6 +1012,10 @@ function spawnDrop(x,y,rarity,forceKind,forceId){
   }else if(kind==='super'){
     d={id:uid++,kind:'super',gk:'super_ash',x,y,z:8,vx:Math.cos(ang)*sp,vy:Math.sin(ang)*sp,vz:42,t:0,
       c:'#ff5e2a',beam:'#ff3300',h:104,name:GEMS.super_ash.n,rarity:'unique'};
+  }else if(kind==='flask'){
+    const choices=FLASKS.filter(f=>f.rare),fl=itemId&&FLASK_MAP[itemId]&&FLASK_MAP[itemId].rare?FLASK_MAP[itemId]:choices[ri(0,choices.length-1)];
+    d={id:uid++,kind:'flask',fid:fl.id,x,y,z:8,vx:Math.cos(ang)*sp,vy:Math.sin(ang)*sp,vz:42,t:0,
+      c:fl.c,beam:fl.c,h:92,name:fl.n,rarity:fl.rarity||'magic'};
   }else{
     const safeRarity=RAR[rarityKey]?rarityKey:'normal';
     const it=makeEquip(safeRarity),cr=RAR[it.rarity]||RAR.normal;
@@ -1041,12 +1045,14 @@ function dropLoot(m){
     // Босс даёт заметную награду, но не заваливает экран добычей.
     spawnDrop(m.x,m.y,'unique','equip');
     if(m.firstBoss)spawnDrop(m.x+10,m.y,'unique','sup');
+    if(Math.random()<.30)spawnDrop(m.x-8,m.y+5,'magic','flask');
     if((zoneDef.tier||0)>=3)spawnDrop(m.x+8,m.y,'rare','equip');
     if((zoneDef.tier||0)>=5)spawnDrop(m.x+6,m.y-8,'magic','gem');
     return;
   }
   if(m.rare){
     spawnDrop(m.x,m.y,Math.random()<.22?'rare':'magic');
+    if(Math.random()<.12)spawnDrop(m.x+7,m.y-6,'magic','flask');
     if(Math.random()<.16)spawnDrop(m.x+6,m.y-4,'magic');
     return;
   }
@@ -1060,6 +1066,7 @@ function dropLoot(m){
   if(Math.random()<rareChance)spawnDrop(m.x-5,m.y,'rare');
   if(Math.random()<Math.min(.035,.006+tier*.002))spawnDrop(m.x,m.y+5,'rare','cur');
   if(Math.random()<.00025+tier*.00015)spawnDrop(m.x,m.y-5,'unique','sup');
+  if(Math.random()<.0012+tier*.0002)spawnDrop(m.x,m.y-9,'magic','flask');
 }
 
 /* ============ БОЙ ============ */
@@ -1108,8 +1115,9 @@ function hit(m,d,gem){
     S.kills++;
     S.xp+=m.xp;
     // Фляги: только 2
-    for(let i=0;i<FLASKS.length;i++){
-      S.flasks[i]=Math.min(FLASKS[i].max, S.flasks[i]+(m.boss?FLASKS[i].max:1));
+    for(let i=0;i<FLASK_SLOT_COUNT;i++){
+      const f=flaskDef(i),gain=m.boss?f.max:m.rare?1:.18;
+      S.flasks[i]=Math.min(f.max,(S.flasks[i]||0)+gain*(1+(B.flaskRecovery||0)/100));
     }
     for(const gm of S.gems){
       if(!gm||!gm.k)continue;
@@ -1223,7 +1231,7 @@ function hurt(d){
   ensureP();const mx=maxHp();if(!Number.isFinite(Number(P.hp)))P.hp=mx;
   const incoming=Number(d);if(!Number.isFinite(incoming)||incoming<=0||dashIFrames>0)return;
   if(Math.random()<Math.min(.25,(Number(B.spd)||0)/100*1.5))return;
-  const arm=(Number(B.armor)||0)/100+(P.buffArm>0?.35:0);
+  const arm=(Number(B.armor)||0)/100+(P.buffArm>0?(P.buffArmValue||.35):0);
   P.hp=Math.max(0,Math.min(mx,Number(P.hp)-incoming*(1-Math.min(.65,arm))));shake=Math.max(shake,2);
 }
 function doDash(){
@@ -1248,7 +1256,7 @@ function useFlask(i){
   if(f.k==='hp'){if(P.hp>=maxHp()){sfx('deny');return;}P.hp=Math.min(maxHp(),P.hp+maxHp()*f.heal);}
   else if(f.k==='mp'){if(P.mana>=maxMana()){sfx('deny');return;}P.mana=maxMana();}
   else if(f.k==='spd')P.buffSpd=f.dur;
-  else if(f.k==='arm')P.buffArm=f.dur;
+  else if(f.k==='arm'){P.buffArm=f.dur;P.buffArmValue=f.arm||.35;}
   S.flasks[i]--;sfx('flask');
   fx.push({x:P.x,y:P.y-16,t:.6,txt:f.short||f.n,c:f.c});
 }
@@ -1355,6 +1363,10 @@ function update(dt){
       }else if(d.kind==='sup'){
         S.supBag.push(d.sk);
         say('Камень поддержки: '+d.name);
+      }else if(d.kind==='flask'){
+        S.flaskBag.push(d.fid);
+        say('Редкая фляга найдена: '+d.name+' · надеть можно в инвентаре');
+        unlockAchievement('first_flask');
       }else if(d.kind==='super'){
         S.super={k:d.gk,lv:1};
         if(!S.superHintSeen){say('Пепельный Разлом: двойной тап или шестой слот');S.superHintSeen=true;saveCur(true);}else say('ПЕПЕЛЬНЫЙ РАЗЛОМ!');
@@ -1525,6 +1537,7 @@ function drawDrop(x,y,d,now){
   if(d.kind==='cur'&&CUR[d.ck])ico=CUR[d.ck].ico;
   else if(d.kind==='gem'&&GEMS[d.gk])ico=GEMS[d.gk].ico;
   else if(d.kind==='sup')ico='✦';
+  else if(d.kind==='flask')ico='◉';
   else if(d.kind==='super')ico='💥';
   else if(d.kind==='equip'&&d.item&&d.item.ico)ico=d.item.ico;
 
@@ -2057,8 +2070,8 @@ const ORB_R=26;
 function layoutHUD(){
   const s=32,gap=5,count=6,tot=count*s+(count-1)*gap,x0=(VW-tot)/2,y0=VH-112;
   HUD.skills=Array.from({length:count},(_,i)=>({x:x0+i*(s+gap),y:y0,w:s,h:s}));
-  const fw=38,fh=42,fg=10,ft=FLASKS.length*fw+(FLASKS.length-1)*fg,fx=(VW-ft)/2,fy=VH-52;
-  HUD.flasks=Array.from({length:FLASKS.length},(_,i)=>({x:fx+i*(fw+fg),y:fy,w:fw,h:fh}));
+  const fw=36,fh=42,fg=7,ft=FLASK_SLOT_COUNT*fw+(FLASK_SLOT_COUNT-1)*fg,fx=(VW-ft)/2,fy=VH-52;
+  HUD.flasks=Array.from({length:FLASK_SLOT_COUNT},(_,i)=>({x:fx+i*(fw+fg),y:fy,w:fw,h:fh}));
 }
 function drawOrb(cx,cy,r,ratio,col,col2){
   // Защита всех координат и промежуточных значений: Canvas не принимает NaN/Infinity.
@@ -2173,8 +2186,8 @@ function drawHUD(now){
   }
 
   // Фляги из толстого стекла в латунных гнёздах — каждая активируется только своим кликом.
-  for(let i=0;i<FLASKS.length;i++){
-    const fl=HUD.flasks[i],f=FLASKS[i],have=S.flasks[i]||0,max=f.max;
+  for(let i=0;i<FLASK_SLOT_COUNT;i++){
+    const fl=HUD.flasks[i],f=flaskDef(i),have=S.flasks[i]||0,max=f.max;
     const cx=fl.x+fl.w/2,neck=fl.y+7,bottom=fl.y+fl.h-4;
     const ratio=clamp(have/max,0,1),fillH=Math.round((fl.h-17)*ratio);
     g.fillStyle='#070605';g.fillRect(fl.x+4,fl.y+fl.h-4,fl.w-8,4);
@@ -3020,7 +3033,7 @@ cv.addEventListener('pointerdown',e=>{
       return;
     }
   }
-  for(let i=0;i<FLASKS.length;i++){
+  for(let i=0;i<FLASK_SLOT_COUNT;i++){
     const fl=HUD.flasks[i];
     if(x>=fl.x&&x<=fl.x+fl.w&&y>=fl.y&&y<=fl.y+fl.h){lastWorldTap=0;useFlask(i);return;}
   }
