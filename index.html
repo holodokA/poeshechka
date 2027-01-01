@@ -709,8 +709,11 @@ function treeParents(id){
 }
 function canTakeNode(id){
   const n=TREE_MAP[id];if(!n||S.tree.includes(id)||pointsAvail()<=0)return false;
+  // Каждый класс получает оба стартовых узла, даже если на один из них ведёт перекрёстная связь.
+  const starts=TREE_STARTS[S.cls]||TREE_STARTS.marauder;
+  if(starts.includes(id))return true;
   const parents=treeParents(id);
-  if(!parents.length)return (TREE_STARTS[S.cls]||TREE_STARTS.marauder).includes(id);
+  if(!parents.length)return false;
   return parents.some(p=>S.tree.includes(p));
 }
 
@@ -2642,7 +2645,7 @@ function renderCharList(){
       <button class="del" onclick="deleteChar('${c.id}')" title="Удалить">✕</button>
     </div>`;
   });
-  h+=`<div class="row"><button onclick="openPanel('ranks');loadLeaderboard()">Таблица изгнанников</button></div><h2>Создать персонажа</h2><div class="cls-grid">`;
+  h+=`<h2>Создать персонажа</h2><div class="cls-grid">`;
   for(const k in CLASSES){
     const c=CLASSES[k];
     h+=`<button class="cls-card cls-${k}${newCls===k?' sel':''}" onclick="newCls='${k}';renderCharList()">
@@ -2989,7 +2992,7 @@ function renderTree(){
       coords[br.id].push([cx+Math.cos(a)*r,cy+Math.sin(a)*r]);
     }
   }
-  let svg=`<svg viewBox="0 0 620 620" style="max-width:620px;margin:12px auto;background:radial-gradient(circle at 50% 50%,#20170f,#090807 72%);touch-action:pan-y">`;
+  let svg=`<svg viewBox="0 0 620 620" style="display:block;width:100%;height:auto;max-width:620px;margin:12px auto;background:radial-gradient(circle at 50% 50%,#20170f,#090807 72%);touch-action:pan-y">`;
   const edge=(a,b,color,width,dash='')=>{const p=TREE_MAP[a],q=TREE_MAP[b];if(!p||!q)return;const x=coords[p.b][p.i-1],y=coords[q.b][q.i-1];svg+=`<line x1="${x[0]}" y1="${x[1]}" x2="${y[0]}" y2="${y[1]}" stroke="${color}" stroke-width="${width}" stroke-dasharray="${dash}"/>`;};
   for(const br of BRANCHES){
     const chain=TREE.filter(n=>n.b===br.id).sort((a,b)=>a.i-b.i);
@@ -3042,7 +3045,7 @@ function confirmNode(){if(pendingNode)takeNode(pendingNode);}
 /* --- Карта --- */
 function renderMap(){
   if(!S){renderCharList();return;}
-  let svg=`<svg viewBox="0 0 360 420" style="max-width:420px;margin:10px auto;background:radial-gradient(circle at 50% 50%,#1a120b,#0a0805);border:1px solid #4a3622;border-radius:4px">`;
+  let svg=`<svg viewBox="0 0 360 420" style="display:block;width:100%;height:auto;max-width:420px;margin:10px auto;background:radial-gradient(circle at 50% 50%,#1a120b,#0a0805);border:1px solid #4a3622;border-radius:4px">`;
   // Линии
   for(const[aid,bid]of ACT1_LINKS){
     const a=ACT1.find(n=>n.id===aid),b=ACT1.find(n=>n.id===bid);
@@ -3184,26 +3187,37 @@ function sellShop(i,price){
 }
 
 /* ============ ВВОД ============ */
+function isTypingTarget(target){
+  if(!target)return false;
+  const tag=String(target.tagName||'').toUpperCase();
+  return target.isContentEditable||tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT';
+}
 function keyDown(e){
+  if(isTypingTarget(e.target))return;
   const k=e.key.toLowerCase();
+  const movement=['w','arrowup','ц','s','arrowdown','ы','a','arrowleft','ф','d','arrowright','в',' '];
+  const action=['q','e','escape'];
+  if(!movement.includes(k)&&!action.includes(k))return;
+  if(e.cancelable)e.preventDefault();
+  if(k==='escape'){closePanel();return;}
+  if(paused||!S)return;
   if(k==='w'||k==='arrowup'||k==='ц')keys.w=1;
   else if(k==='s'||k==='arrowdown'||k==='ы')keys.s=1;
   else if(k==='a'||k==='arrowleft'||k==='ф')keys.a=1;
   else if(k==='d'||k==='arrowright'||k==='в')keys.d=1;
   else if(k===' ')keys[' ']=1;
-  else if(k==='q')trySuper();
-  else if(k==='e')interactTownNpc();
-  else if(k==='escape')closePanel();
-  e.preventDefault();
+  else if(k==='q'&&!e.repeat)trySuper();
+  else if(k==='e'&&!e.repeat)interactTownNpc();
 }
 function keyUp(e){
+  if(isTypingTarget(e.target))return;
   const k=e.key.toLowerCase();
-  if(k==='w'||k==='arrowup'||k==='ц')keys.w=0;
-  else if(k==='s'||k==='arrowdown'||k==='ы')keys.s=0;
-  else if(k==='a'||k==='arrowleft'||k==='ф')keys.a=0;
-  else if(k==='d'||k==='arrowright'||k==='в')keys.d=0;
+  if(['w','arrowup','ц'].includes(k))keys.w=0;
+  else if(['s','arrowdown','ы'].includes(k))keys.s=0;
+  else if(['a','arrowleft','ф'].includes(k))keys.a=0;
+  else if(['d','arrowright','в'].includes(k))keys.d=0;
   else if(k===' ')keys[' ']=0;
-  e.preventDefault();
+  if(['w','arrowup','ц','s','arrowdown','ы','a','arrowleft','ф','d','arrowright','в',' '].includes(k)&&e.cancelable)e.preventDefault();
 }
 window.addEventListener('keydown',keyDown);
 document.addEventListener('touchmove',e=>{if(e.target===cv&&e.cancelable)e.preventDefault();},{passive:false});
