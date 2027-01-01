@@ -1065,10 +1065,11 @@ function basicAttack(){
   fx.push({x:P.x,y:P.y,t:.18,arc:Math.atan2(t.y-P.y,t.x-P.x),R:42,c:'#e8e0cc'});
 }
 function hurt(d){
-  if(Math.random()<Math.min(.25,(B.spd||0)/100*1.5))return;
-  const arm=(B.armor||0)/100+(P.buffArm>0?.35:0);
-  P.hp-=d*(1-Math.min(.65,arm));
-  shake=Math.max(shake,2);
+  ensureP();const mx=maxHp();if(!Number.isFinite(Number(P.hp)))P.hp=mx;
+  const incoming=Number(d);if(!Number.isFinite(incoming)||incoming<=0)return;
+  if(Math.random()<Math.min(.25,(Number(B.spd)||0)/100*1.5))return;
+  const arm=(Number(B.armor)||0)/100+(P.buffArm>0?.35:0);
+  P.hp=Math.max(0,Math.min(mx,Number(P.hp)-incoming*(1-Math.min(.65,arm))));shake=Math.max(shake,2);
 }
 function doDash(){
   if(dashCd>0)return;
@@ -1137,6 +1138,9 @@ function checkQuest(type,target){
 function update(dt){
   if(paused||!S||!P)return;
   B=bonuses();
+  const mx=maxHp(),mm=maxMana();
+  if(!Number.isFinite(Number(P.hp)))P.hp=mx;if(!Number.isFinite(Number(P.mana)))P.mana=mm;
+  P.hp=clamp(Number(P.hp),0,mx);P.mana=clamp(Number(P.mana),0,mm);
   const z=zoneDef;
   P.mana=Math.min(maxMana(),P.mana+(3+maxMana()*.025)*dt);
   if(z.town)P.hp=Math.min(maxHp(),P.hp+maxHp()*.12*dt);
@@ -1211,7 +1215,7 @@ function update(dt){
   }
 
   // Торговец в городе
-  if(vendors.length && !shopOpen){
+  if(vendors.length && !shopOpen && !shopBlocked){
     for(const v of vendors){
       if(Math.hypot(P.x-v.x,P.y-v.y)<44){
         openShop();
@@ -1219,9 +1223,8 @@ function update(dt){
       }
     }
   }
-  if(shopOpen && vendors.length && Math.hypot(P.x-vendors[0].x,P.y-vendors[0].y)>90){
-    closeShop();
-  }
+  if(shopOpen&&vendors.length&&Math.hypot(P.x-vendors[0].x,P.y-vendors[0].y)>90)closeShop();
+  if(shopBlocked&&vendors.length&&Math.hypot(P.x-vendors[0].x,P.y-vendors[0].y)>70)shopBlocked=false;
 
   // Враги
   for(const m of mobs){
@@ -1782,17 +1785,14 @@ function drawHUD(now){
     g.strokeStyle='#5b4429';g.lineWidth=1;g.strokeRect(sk.x+.5,sk.y+.5,sk.w-1,sk.h-1);
   }
 
-  // Flasks: 2
+  // Стеклянные фляги с цветной жидкостью.
   for(let i=0;i<FLASKS.length;i++){
     const fl=HUD.flasks[i], f=FLASKS[i];
     const have=S.flasks[i]||0, max=f.max;
-    g.fillStyle='#0a0708';g.fillRect(fl.x,fl.y,fl.w,fl.h);
-    const ratio=have/max;
-    const fillH=Math.round((fl.h-4)*ratio);
-    g.fillStyle=f.c;
-    g.fillRect(fl.x+2,fl.y+fl.h-2-fillH,fl.w-4,fillH);
-    g.strokeStyle=have>0?'#7a5c33':'#3a2a1a';g.lineWidth=1;
-    g.strokeRect(fl.x+.5,fl.y+.5,fl.w-1,fl.h-1);
+    const cx=fl.x+fl.w/2,top=fl.y+4,bottom=fl.y+fl.h-3,ratio=clamp(have/max,0,1),fillH=Math.round((fl.h-12)*ratio);
+    g.fillStyle='#17100c';g.beginPath();g.moveTo(cx-5,top+3);g.lineTo(cx+5,top+3);g.lineTo(cx+8,bottom-5);g.quadraticCurveTo(cx+8,bottom,cx,bottom);g.quadraticCurveTo(cx-8,bottom,cx-8,bottom-5);g.closePath();g.fill();
+    g.save();g.beginPath();g.moveTo(cx-5,top+3);g.lineTo(cx+5,top+3);g.lineTo(cx+8,bottom-5);g.quadraticCurveTo(cx+8,bottom,cx,bottom);g.quadraticCurveTo(cx-8,bottom,cx-8,bottom-5);g.closePath();g.clip();g.fillStyle=f.c;g.fillRect(fl.x+1,bottom-fillH,fl.w-2,fillH);g.fillStyle='rgba(255,255,255,.2)';g.fillRect(fl.x+4,top+4,2,fl.h-12);g.restore();
+    g.fillStyle='#b89a65';g.fillRect(cx-4,fl.y,8,3);g.strokeStyle=have>0?'#c5a36a':'#493b2c';g.lineWidth=1;g.strokeRect(cx-8,top+3,16,fl.h-7);
     g.font='700 7px "Inter",Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';
     g.fillStyle='#000';g.fillText(have,fl.x+fl.w/2+1,fl.y+fl.h+8);
     g.fillStyle='#ffe9d8';g.fillText(have,fl.x+fl.w/2,fl.y+fl.h+7);
@@ -2294,18 +2294,19 @@ function goZone(id){
 }
 
 /* ============ МАГАЗИН ============ */
-let shopOpen=false,shopItems=[];
+let shopOpen=false,shopItems=[],shopBlocked=false,shopRefreshCost=90;
 function genShopItems(){
   const arr=[];
   for(let i=0;i<6;i++){
-    const r=Math.random()<.35?'magic':Math.random()<.75?'rare':'normal';
+    const roll=Math.random();const r=roll<.08?'unique':roll<.48?'rare':roll<.88?'magic':'normal';
     const it=makeEquip(r);
-    it.price=Math.round(({normal:80,magic:220,rare:600}[r])*(1+(zoneDef.tier||0)*.25));
+    it.price=Math.round(({normal:100,magic:360,rare:1250,unique:6500}[r])*(1+(zoneDef.tier||0)*.35)*(1+(S.lvl-1)*.08));
     arr.push(it);
   }
   return arr;
 }
 function openShop(){
+  if(shopBlocked||shopOpen)return;
   shopItems=genShopItems();
   shopOpen=true;
   paused=true;
@@ -2313,7 +2314,7 @@ function openShop(){
   renderShop();
 }
 function closeShop(){
-  shopOpen=false;
+  shopOpen=false;shopBlocked=true;
   paused=false;
   if(panelOpen==='shop'){ panelOpen=null; $('panel').style.display='none'; }
 }
@@ -2324,7 +2325,7 @@ function renderShop(){
   let h=`<div class="wrap">
     <h1>🛒 Торговец</h1>
     <p>Золото: <b style="color:#ffd84d">${S.gold}</b></p>
-    <div class="row"><button onclick="closeShop()">Закрыть</button></div>
+    <div class="row"><button onclick="closeShop()">✕ Закрыть лавку</button><button onclick="refreshShop()">Обновить товары · ${shopRefreshCost}💰</button></div>
     <h2>Купить</h2>`;
   shopItems.forEach((it,i)=>{
     const cr=RAR[it.rarity];
@@ -2357,6 +2358,10 @@ function renderShop(){
   });
   h+=`</div>`;
   p.innerHTML=h;
+}
+function refreshShop(){
+  if(S.gold<shopRefreshCost){sfx('deny');say('Недостаточно золота');return;}
+  S.gold-=shopRefreshCost;shopItems=genShopItems();shopRefreshCost=Math.ceil(shopRefreshCost*1.35);sfx('craft');saveCur(true);renderShop();
 }
 function buyShop(i){
   const it=shopItems[i];
