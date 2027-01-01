@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no>
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <title>Пепельный Изгнанник · Акт I</title>
@@ -733,7 +733,7 @@ const T=32;
 const iso=(x,y)=>[(x-y)*.5,(x+y)*.25];
 let P=null,mobs=[],drops=[],shots=[],fx=[],pt=[],decals=[],dead=[],props=[],chests=[],vendors=[],map=new Set(),goal=null,pendingQuestNest=null,pendingAllflame=null;
 let camX=0,camY=0,shake=0,uid=1,zoneDef=ZONES.twilight;
-let joy=null,tapMove=null,pointerDownPos=null,pointerDragged=false,pendingWorldMove=null,pendingShopTarget=null,skillPress=null,skillPressTimer=null,skillTipSlot=-1,skillTipUntil=0,keys={},msg='',msgT=0,paused=true,selectedCur=null,selectedGemSlot=-1,pendingNode=null,deathT=0;
+let joy=null,tapMove=null,pointerDownPos=null,pointerDragged=false,movePointerId=null,pendingWorldMove=null,pendingShopTarget=null,skillPress=null,skillPressTimer=null,skillTipSlot=-1,skillTipUntil=0,keys={},msg='',msgT=0,paused=true,selectedCur=null,selectedGemSlot=-1,pendingNode=null,deathT=0,autoFlaskT=0;
 let gcd=[0,0,0,0,0],dashCd=0,dashIFrames=0,lastDropT=0,superCd=0,lastWorldTap=0;
 let B={dmg:0,hp:0,mana:0,crit:0,cdr:0,spd:0,leech:0,aoe:0,armor:0,flat:0};
 
@@ -925,6 +925,7 @@ function resetToTown(){
   // В Актах I–V опыт за смерть не снимается. Наказание здесь — потерянное время и возврат в город.
   ensureP();
   P.hp=maxHp();P.mana=maxMana();
+  for(let i=0;i<FLASK_SLOT_COUNT;i++){if(flaskDef(i).k==='hp')S.flasks[i]=Math.round(flaskDef(i).max*.75);}
   enterZone(S.wp.watch?'watch':'twilight');
   saveCur(true);
 }
@@ -1250,14 +1251,15 @@ function doDash(){
   P.dash=1.2;dashIFrames=.28;
   fx.push({x:P.x,y:P.y,r:16,t:.22,c:'#8fd8ff'});
 }
-function useFlask(i){
-  const f=FLASKS[i];
-  if(!S||S.flasks[i]<=0){sfx('deny');return;}
+function useFlask(i,automatic){
+  const f=flaskDef(i);
+  if(!S||!f||(S.flasks[i]||0)<=0){sfx('deny');return;}
   if(f.k==='hp'){if(P.hp>=maxHp()){sfx('deny');return;}P.hp=Math.min(maxHp(),P.hp+maxHp()*f.heal);}
   else if(f.k==='mp'){if(P.mana>=maxMana()){sfx('deny');return;}P.mana=maxMana();}
   else if(f.k==='spd')P.buffSpd=f.dur;
   else if(f.k==='arm'){P.buffArm=f.dur;P.buffArmValue=f.arm||.35;}
   S.flasks[i]--;sfx('flask');
+  if(automatic)autoFlaskT=1.15;
   fx.push({x:P.x,y:P.y-16,t:.6,txt:f.short||f.n,c:f.c});
 }
 
@@ -1330,6 +1332,11 @@ function update(dt){
   if(z.town)P.hp=Math.min(maxHp(),P.hp+maxHp()*.12*dt);
   P.buffSpd=Math.max(0,P.buffSpd-dt);
   P.buffArm=Math.max(0,P.buffArm-dt);
+  autoFlaskT=Math.max(0,autoFlaskT-dt);
+  if(S.autoLifeFlask!==false&&autoFlaskT<=0&&P.hp/maxHp()<=.38){
+    const lifeSlot=Array.from({length:FLASK_SLOT_COUNT},(_,i)=>i).find(i=>flaskDef(i).k==='hp'&&(S.flasks[i]||0)>0);
+    if(lifeSlot!=null)useFlask(lifeSlot,true);
+  }
   dashCd=Math.max(0,dashCd-dt);dashIFrames=Math.max(0,dashIFrames-dt);
   P.atkCd=Math.max(0,P.atkCd-dt);
   superCd=Math.max(0,superCd-dt);
@@ -2065,13 +2072,14 @@ function draw(){
 }
 
 /* ============ HUD ============ */
-let HUD={skills:[],flasks:[]};
+let HUD={skills:[],flasks:[],pointButton:null};
 const ORB_R=26;
 function layoutHUD(){
   const s=32,gap=5,count=6,tot=count*s+(count-1)*gap,x0=(VW-tot)/2,y0=VH-112;
   HUD.skills=Array.from({length:count},(_,i)=>({x:x0+i*(s+gap),y:y0,w:s,h:s}));
   const fw=36,fh=42,fg=7,ft=FLASK_SLOT_COUNT*fw+(FLASK_SLOT_COUNT-1)*fg,fx=(VW-ft)/2,fy=VH-52;
   HUD.flasks=Array.from({length:FLASK_SLOT_COUNT},(_,i)=>({x:fx+i*(fw+fg),y:fy,w:fw,h:fh}));
+  HUD.pointButton={x:VW/2-12,y:58,w:24,h:24};
 }
 function drawOrb(cx,cy,r,ratio,col,col2){
   // Защита всех координат и промежуточных значений: Canvas не принимает NaN/Infinity.
@@ -2159,13 +2167,13 @@ function drawHUD(now){
     g.restore();
   }
 
-  // Постоянный сигнал о доступном очке: нажатием открывается древо пассивок.
+  // Маленький знак «+» над древом: никакой плашки и текста.
   if(pointsAvail()>0){
-    const uw=Math.min(154,VW*.48),ux=VW/2-uw/2,uy=58,uh=25;
-    g.fillStyle='rgba(15,10,5,.92)';g.fillRect(ux,uy,uw,uh);
-    g.strokeStyle='#e2bd73';g.lineWidth=1.5;g.strokeRect(ux+.5,uy+.5,uw-1,uh-1);
-    g.font='700 8px "Inter",Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#ffe2a0';
-    g.fillText('✦ БИЛД ДОСТУПЕН · '+pointsAvail()+' ОЧК.',VW/2,uy+uh/2);
+    const p=HUD.pointButton||{x:VW/2-12,y:58,w:24,h:24},cx=p.x+p.w/2,cy=p.y+p.h/2;
+    g.save();g.globalAlpha=.78+Math.sin(now*4)*.18;g.shadowColor='#e8bd62';g.shadowBlur=8;
+    g.fillStyle='#24180b';g.beginPath();g.arc(cx,cy,8,0,Math.PI*2);g.fill();
+    g.strokeStyle='#dfb65e';g.lineWidth=1.3;g.stroke();g.shadowBlur=0;
+    g.strokeStyle='#fff0c0';g.lineWidth=1.8;g.beginPath();g.moveTo(cx-4,cy);g.lineTo(cx+4,cy);g.moveTo(cx,cy-4);g.lineTo(cx,cy+4);g.stroke();g.restore();
   }
 
   // Камни умений в массивных железных гнёздах с цветной оправой.
@@ -2391,11 +2399,13 @@ function renderTownNpc(id){
   </div>`;
   $('panel').innerHTML=h;$('panel').style.display='block';
 }
+function setAutoLifeFlask(value){S.autoLifeFlask=!!value;saveCur(true);renderSettings();}
 function setAudioVolume(type,value){const v=clamp(Number(value),0,1);if(type==='music'){AU.setMusicVolume(v);try{localStorage.setItem('ashen_music_volume',String(v));}catch(e){}}else{AU.setSfxVolume(v);try{localStorage.setItem('ashen_sfx_volume',String(v));}catch(e){}}const out=$(type==='music'?'musicVal':'sfxVal');if(out)out.textContent=Math.round(v*100)+'%';}
 function toggleAudio(type){if(type==='music')AU.setMusic(!AU.musicOn);else AU.setSfx(!AU.sfxOn);renderSettings();}
 function renderSettings(){const m=AU.musicVolume,fx=AU.sfxVolume;let h=`<div class="wrap settings-wrap"><h1>Настройки</h1><p>Звук Заставы и музыка изгнанника</p><div class="row"><button onclick="renderCharSheet()">← Назад</button></div><h2>Звук и музыка</h2>
   <div class="item-card"><div class="row" style="align-items:center;justify-content:space-between"><b>Музыка</b><button onclick="toggleAudio('music')">${AU.musicOn?'ВЫКЛЮЧИТЬ':'ВКЛЮЧИТЬ'}</button></div><label class="volume-label" for="musicVolume">Громкость музыки <span id="musicVal">${Math.round(m*100)}%</span></label><input id="musicVolume" type="range" min="0" max="1" step=".01" value="${m}" oninput="setAudioVolume('music',this.value)"></div>
   <div class="item-card"><div class="row" style="align-items:center;justify-content:space-between"><b>Звуковые эффекты</b><button onclick="toggleAudio('sfx')">${AU.sfxOn?'ВЫКЛЮЧИТЬ':'ВКЛЮЧИТЬ'}</button></div><label class="volume-label" for="sfxVolume">Громкость эффектов <span id="sfxVal">${Math.round(fx*100)}%</span></label><input id="sfxVolume" type="range" min="0" max="1" step=".01" value="${fx}" oninput="setAudioVolume('sfx',this.value)"></div>
+  <div class="item-card"><label style="display:flex;align-items:center;gap:10px;color:#e4d4b8;font-size:12px"><input type="checkbox" style="width:18px;height:18px;accent-color:#c49b57" ${S.autoLifeFlask!==false?'checked':''} onchange="setAutoLifeFlask(this.checked)"> Автоиспользование фляги жизни при здоровье ниже 38%</label></div>
   <p>Громкость музыки и эффектов сохраняется отдельно и применяется сразу.</p><h2>Управление</h2><div class="cur-grid"><div class="cur-card">WASD / стрелки — движение</div><div class="cur-card">Клик по земле — идти к точке</div><div class="cur-card">Фляги — только нажатием</div><div class="cur-card">Пробел — рывок</div><div class="cur-card">E — поговорить с жителем рядом</div></div></div>`; $('panel').innerHTML=h;$('panel').style.display='block';panelOpen='settings';}
 try{const mv=Number(localStorage.getItem('ashen_music_volume')),sv=Number(localStorage.getItem('ashen_sfx_volume'));if(Number.isFinite(mv)&&localStorage.getItem('ashen_music_volume')!==null)AU.setMusicVolume(clamp(mv,0,1));if(Number.isFinite(sv)&&localStorage.getItem('ashen_sfx_volume')!==null)AU.setSfxVolume(clamp(sv,0,1));}catch(e){}
 function closePanel(){
@@ -3024,10 +3034,12 @@ function keyUp(e){
   e.preventDefault();
 }
 window.addEventListener('keydown',keyDown);
+document.addEventListener('touchmove',e=>{if(e.target===cv&&e.cancelable)e.preventDefault();},{passive:false});
 window.addEventListener('keyup',keyUp);
 
 /* --- Клик по HUD --- */
 cv.addEventListener('pointerdown',e=>{
+  if(e.cancelable)e.preventDefault();
   if(paused||!S||!P)return;
   const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*VW,y=(e.clientY-r.top)/r.height*VH;
   // Навык: короткое нажатие = одно применение, удержание = только описание.
@@ -3050,7 +3062,7 @@ cv.addEventListener('pointerdown',e=>{
     if(x>=fl.x&&x<=fl.x+fl.w&&y>=fl.y&&y<=fl.y+fl.h){lastWorldTap=0;useFlask(i);return;}
   }
   if(x<=Math.min(144,VW*.45)&&y>=89&&y<=124){lastWorldTap=0;openPanel('map');return;}
-  if(pointsAvail()>0&&x>=VW/2-82&&x<=VW/2+82&&y>=55&&y<=88){lastWorldTap=0;openPanel('tree');return;}
+  const pb=HUD.pointButton;if(pointsAvail()>0&&pb&&x>=pb.x-8&&x<=pb.x+pb.w+8&&y>=pb.y-8&&y<=pb.y+pb.h+8){lastWorldTap=0;openPanel('tree');return;}
 
   if(S.zone==='graveyard_cave'&&S.quests.q6?.accepted&&!S.quests.q6?.done&&!S.quests.q6?.allflame){
     const ox=VW/2-camX,oy=VH/2-camY;
@@ -3089,15 +3101,14 @@ cv.addEventListener('pointerdown',e=>{
     if(npc&&Math.hypot(P.x-npc.p.x,P.y-npc.p.y)<78){joy=null;tapMove=null;pendingShopTarget=null;interactTownNpc(npc.p.npc);return;}
   }
   const now=performance.now();
-  if(S.super&&now-lastWorldTap<380){lastWorldTap=0;joy=null;tapMove=null;pendingShopTarget=null;trySuper();return;}
   lastWorldTap=now;pendingShopTarget=null;pendingQuestNest=null;pendingAllflame=null;
-  pointerDownPos={x,y};pointerDragged=false;
+  pointerDownPos={x,y};pointerDragged=false;movePointerId=e.pointerId;
   const sx=x-(VW/2-camX),sy=y-(VH/2-camY);
   pendingWorldMove={x:sx+2*sy,y:2*sy-sx};joy=null;
   try{cv.setPointerCapture(e.pointerId);}catch(err){}
 },{passive:false});
 cv.addEventListener('pointermove',e=>{
-  if(!pointerDownPos)return;
+  if(!pointerDownPos||movePointerId!==e.pointerId)return;
   const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*VW,y=(e.clientY-r.top)/r.height*VH;
   if(!pointerDragged&&Math.hypot(x-pointerDownPos.x,y-pointerDownPos.y)>7)pointerDragged=true;
   if(pointerDragged)joy={sx:pointerDownPos.x,sy:pointerDownPos.y,x,y};
@@ -3111,13 +3122,17 @@ cv.addEventListener('pointerup',e=>{
     else if(S.gems[press.slot]&&S.gems[press.slot].k)castGem(press.slot);
     return;
   }
+  if(movePointerId!==e.pointerId)return;
   if(pointerDownPos&&!pointerDragged&&pendingWorldMove)tapMove=pendingWorldMove;
-  pointerDownPos=null;pointerDragged=false;pendingWorldMove=null;joy=null;
+  movePointerId=null;pointerDownPos=null;pointerDragged=false;pendingWorldMove=null;joy=null;
 });
-cv.addEventListener('pointercancel',()=>{
-  if(skillPressTimer){clearTimeout(skillPressTimer);skillPressTimer=null;}
-  skillPress=null;pointerDownPos=null;pointerDragged=false;pendingWorldMove=null;joy=null;tapMove=null;pendingShopTarget=null;lastWorldTap=0;
+cv.addEventListener('pointercancel',e=>{
+  if(skillPress&&skillPress.pointerId===e.pointerId){if(skillPressTimer)clearTimeout(skillPressTimer);skillPressTimer=null;skillPress=null;}
+  if(movePointerId!==e.pointerId)return;
+  movePointerId=null;pointerDownPos=null;pointerDragged=false;pendingWorldMove=null;joy=null;tapMove=null;pendingShopTarget=null;pendingQuestNest=null;pendingAllflame=null;lastWorldTap=0;
 });
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+for(const type of ['gesturestart','gesturechange','gestureend'])document.addEventListener(type,e=>{if(e.cancelable)e.preventDefault();},{passive:false});
 
 /* --- Кнопки меню --- */
 $('bMenu').onclick=()=>openPanel('menu');
