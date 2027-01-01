@@ -606,7 +606,7 @@ const ZONES={
   watch:{n:'Застава Львиного глаза',theme:'town',tier:0,town:true,wp:true,steps:22,mobs:[],boss:null},
   coast:{n:'Побережье',theme:'coast',tier:1,wp:true,steps:46,mobs:['drowned','cannibal','sand_spitter','crab'],boss:null},
   mud:{n:'Илистые низины',theme:'mud',tier:2,wp:true,steps:50,mobs:['rhoa','crab','sand_spitter'],boss:null},
-  tidal:{n:'Прибрежный остров',theme:'coast',tier:2,wp:true,steps:42,mobs:['crab','drowned','sand_spitter'],boss:{n:'Хейлрейк, Отморозок',hp:390,dmg:16,spr:'hailrake'},nextZone:'coast'},
+  tidal:{n:'Прибрежный остров',theme:'coast',tier:2,wp:true,steps:42,mobs:['crab','drowned','sand_spitter'],boss:{n:'Хейлрейк, Отморозок',hp:390,dmg:16,spr:'hailrake',element:'cold'},nextZone:'coast'},
   fetid:{n:'Смрадная заводь',theme:'mud',tier:3,wp:true,steps:42,mobs:['zombie','necromancer','goatman'],boss:null,nextZone:'mud'},
   submerged:{n:'Сырой проход',theme:'coast',tier:3,wp:true,steps:50,mobs:['deep','crab','siren_daughter'],boss:null},
   flooded:{n:'Залитые глубины',theme:'cavern',tier:4,wp:true,steps:44,mobs:['deep','crab','sea_witch'],boss:{n:'Обитатель глубин',hp:680,dmg:21,spr:'crab'},nextZone:'submerged'},
@@ -618,7 +618,7 @@ const ZONES={
   graveyard:{n:'Кладбище кораблей',theme:'coast',tier:9,wp:true,steps:52,mobs:['drowned','skeleton','siren_daughter'],boss:{n:'Капитан Фейргрейвс',hp:1150,dmg:28,spr:'fairgraves'}},
   graveyard_cave:{n:'Пещера кладбища кораблей',theme:'cavern',tier:8,wp:true,steps:42,mobs:['deep','skeleton','sea_witch'],boss:null,nextZone:'graveyard'},
   wrath:{n:'Пещера Злобы',theme:'cavern',tier:9,wp:true,steps:48,mobs:['deep','sea_witch','siren_daughter'],boss:null},
-  cavern:{n:'Пещера Гнева',theme:'cavern',tier:11,wp:false,steps:58,mobs:['deep','crab','sea_witch'],boss:{n:'Мервейл, Сирена',hp:1650,dmg:33,spr:'merveil'}}
+  cavern:{n:'Пещера Гнева',theme:'cavern',tier:11,wp:false,steps:58,mobs:['deep','crab','sea_witch'],boss:{n:'Мервейл, Сирена',hp:1650,dmg:33,spr:'merveil',element:'cold'}}
 };
 const THEMES={
   strand:{base:'#1e1a15',acc:'#8a7858',dark:'#2a241c',wall:'#231f1b',wall2:'#181512'},
@@ -636,15 +636,15 @@ const MOBS={
   crab:{n:'Свирепый краб',spr:'crab',hp:102,dmg:13,xp:23,gold:6,tint:'#78908a',ai:'skitter',armor:.18,v:36},
   zombie:{n:'Разложившийся зомби',spr:'zombie',hp:104,dmg:12,xp:26,gold:8,tint:'#657e52',ai:'shambler',v:28},
   archer:{n:'Скелет-лучник',spr:'skeleton',hp:82,dmg:13,xp:28,gold:9,ranged:true,ai:'marksman',tint:'#a39a87',v:27},
-  burning:{n:'Пылающий демон',spr:'zombie',hp:132,dmg:17,xp:38,gold:12,tint:'#ad4c23',ai:'charger',v:42},
+  burning:{n:'Пылающий демон',spr:'zombie',hp:132,dmg:17,xp:38,gold:12,tint:'#ad4c23',ai:'charger',element:'fire',v:42},
   deep:{n:'Глубинный краб',spr:'crab',hp:190,dmg:18,xp:54,gold:18,tint:'#345f6a',armor:.28,ai:'guard',v:27},
   skeleton:{n:'Ржавый скелет',spr:'skeleton',hp:176,dmg:18,xp:52,gold:18,tint:'#c0b49c',ai:'shambler',v:31},
   sand_spitter:{n:'Песчаный плевун',spr:'spider',hp:92,dmg:15,xp:29,gold:9,tint:'#b18a57',ranged:true,ai:'spitter',v:34},
   rhoa:{n:'Роа',spr:'rhoa',hp:142,dmg:21,xp:42,gold:13,tint:'#9b7447',ai:'charger',armor:.12,v:44},
   goatman:{n:'Козлоног',spr:'goatman',hp:158,dmg:19,xp:45,gold:14,tint:'#87634c',ai:'charger',v:39},
   goatman_shaman:{n:'Шаман-козлоног',spr:'shaman',hp:112,dmg:14,xp:42,gold:15,tint:'#8f5db3',ranged:true,ai:'shaman',v:25},
-  sea_witch:{n:'Морская ведьма',spr:'siren',hp:126,dmg:17,xp:44,gold:15,tint:'#518eaa',ranged:true,ai:'caster',v:27},
-  siren_daughter:{n:'Дочь сирены',spr:'siren',hp:148,dmg:19,xp:52,gold:18,tint:'#72a9bd',ranged:true,ai:'caster',v:31},
+  sea_witch:{n:'Морская ведьма',spr:'siren',hp:126,dmg:17,xp:44,gold:15,tint:'#518eaa',ranged:true,ai:'caster',element:'cold',v:27},
+  siren_daughter:{n:'Дочь сирены',spr:'siren',hp:148,dmg:19,xp:52,gold:18,tint:'#72a9bd',ranged:true,ai:'caster',element:'cold',v:31},
   necromancer:{n:'Некромант',spr:'shaman',hp:138,dmg:13,xp:49,gold:18,tint:'#8e75a6',ranged:true,ai:'healer',v:23}
 };
 const ACT1=[
@@ -734,9 +734,9 @@ const FLASKS=[
   {id:'quick',n:'Фляга быстроты',short:'Быстрота',c:'#d0aa45',k:'spd',dur:4,ch:2,max:3,rarity:'normal'},
   {id:'granite',n:'Гранитная фляга',short:'Броня',c:'#9a8f7a',k:'arm',dur:4,arm:.35,ch:2,max:3,rarity:'normal'},
   {id:'small_life',n:'Малая фляга жизни',short:'Малая жизнь',c:'#8d292b',k:'hp',heal:.30,ch:3,max:4,rarity:'normal'},
-  {id:'sapphire',n:'Сапфировая фляга',short:'Холод',c:'#54b9e8',k:'arm',dur:6,arm:.48,ch:2,max:3,rarity:'magic',rare:true,desc:'На 6 секунд усиливает защиту от холода.'},
-  {id:'ruby',n:'Рубиновая фляга',short:'Огонь',c:'#d84a37',k:'arm',dur:6,arm:.48,ch:2,max:3,rarity:'magic',rare:true,desc:'На 6 секунд усиливает защиту от огня.'},
-  {id:'topaz',n:'Топазовая фляга',short:'Молния',c:'#c7c75a',k:'arm',dur:6,arm:.48,ch:2,max:3,rarity:'magic',rare:true,desc:'На 6 секунд усиливает защиту от молнии.'},
+  {id:'sapphire',n:'Сапфировая фляга',short:'Холод',c:'#54b9e8',k:'res',dur:6,res:.38,element:'cold',ch:2,max:3,rarity:'magic',rare:true,desc:'На 6 секунд снижает урон от холода.'},
+  {id:'ruby',n:'Рубиновая фляга',short:'Огонь',c:'#d84a37',k:'res',dur:6,res:.38,element:'fire',ch:2,max:3,rarity:'magic',rare:true,desc:'На 6 секунд снижает урон от огня.'},
+  {id:'topaz',n:'Топазовая фляга',short:'Молния',c:'#c7c75a',k:'res',dur:6,res:.38,element:'lightning',ch:2,max:3,rarity:'magic',rare:true,desc:'На 6 секунд снижает урон от молнии.'},
   {id:'tide',n:'Фляга морского прилива',short:'Прилив',c:'#a65e91',k:'hp',heal:.72,ch:2,max:3,rarity:'unique',rare:true,desc:'Редкая фляга: восстанавливает 72% здоровья.'}
 ];
 const FLASK_MAP=Object.fromEntries(FLASKS.map(f=>[f.id,f]));
@@ -856,7 +856,7 @@ function unlockAchievement(id){
   return true;
 }
 function ensureP(){
-  if(!P) P={x:0,y:0,face:1,step:0,atk:0,atkCd:0,dash:0,hp:0,mana:0,buffSpd:0,buffArm:0};
+  if(!P) P={x:0,y:0,face:1,step:0,atk:0,atkCd:0,dash:0,hp:0,mana:0,buffSpd:0,buffArm:0,buffRes:0,buffResT:0,buffResElement:null};
   return P;
 }
 
@@ -895,7 +895,7 @@ function see(a,b){
 function spawnMob(kind,x,y,rare){
   const t=MOBS[kind];if(!t)return;
   const tier=zoneDef.tier||0,k=1+tier*.34,elite=!!rare,hp=Math.round(t.hp*k*(elite?2.15:1));
-  mobs.push({x,y,kind,n:elite?'Могучий '+t.n:t.n,spr:t.spr,tint:t.tint,hp,max:hp,k,
+  mobs.push({x,y,kind,n:elite?'Могучий '+t.n:t.n,spr:t.spr,tint:t.tint,element:t.element||'physical',hp,max:hp,k,
     dmg:t.dmg*(1+tier*.13)*(elite?1.55:1),xp:Math.round(t.xp*(elite?2.8:1)),gold:Math.round(t.gold*(elite?2:1)),
     rare:elite,elite,armor:Math.min(.38,(t.armor||0)+(elite?.06:0)),ai:t.ai||'shambler',r:8,v:(t.v||34)+Math.random()*8,
     cd:rr(.8,1.7),specialCd:rr(1.8,3.8),contactCd:rr(.25,.65),aggro:false,pack:Math.floor(x/160)+Math.floor(y/160)*1000,
@@ -903,7 +903,7 @@ function spawnMob(kind,x,y,rare){
 }
 function spawnBoss(b,x,y){
   const k=1+(zoneDef.tier||0)*.4;
-  mobs.push({x,y,n:b.n,spr:b.spr||(b.firstBoss?'hillock':'boss'),k,hp:Math.round(b.hp*k),max:Math.round(b.hp*k),dmg:b.dmg*k,contactCd:.35,
+  mobs.push({x,y,n:b.n,spr:b.spr||(b.firstBoss?'hillock':'boss'),element:b.element||'physical',k,hp:Math.round(b.hp*k),max:Math.round(b.hp*k),dmg:b.dmg*k,contactCd:.35,
     xp:Math.round(b.hp*.8),gold:120,boss:true,firstBoss:!!b.firstBoss,r:18,v:32,cd:2,aggro:false,pack:0,flash:0,atk:0,ph:0,slam:0});
 }
 function genWorld(z){
@@ -1345,12 +1345,13 @@ function basicAttack(){
   hit(t,d,null);
   fx.push({x:P.x,y:P.y,t:.18,arc:Math.atan2(t.y-P.y,t.x-P.x),R:42,c:'#e8e0cc'});
 }
-function hurt(d){
+function hurt(d,element){
   ensureP();const mx=maxHp();if(!Number.isFinite(Number(P.hp)))P.hp=mx;
   const incoming=Number(d);if(!Number.isFinite(incoming)||incoming<=0||dashIFrames>0)return;
   if(Math.random()<Math.min(.25,(Number(B.spd)||0)/100*1.5))return;
   const arm=(Number(B.armor)||0)/100+(P.buffArm>0?(P.buffArmValue||.35):0);
-  P.hp=Math.max(0,Math.min(mx,Number(P.hp)-incoming*(1-Math.min(.65,arm))));shake=Math.max(shake,2);
+  const resist=P.buffResT>0&&(!P.buffResElement||P.buffResElement===element)?(P.buffRes||0):0;
+  P.hp=Math.max(0,Math.min(mx,Number(P.hp)-incoming*(1-Math.min(.65,arm))*(1-Math.min(.6,resist))));shake=Math.max(shake,2);
 }
 function doDash(){
   if(dashCd>0)return;
@@ -1375,6 +1376,7 @@ function useFlask(i,automatic){
   else if(f.k==='mp'){if(P.mana>=maxMana()){sfx('deny');return;}P.mana=maxMana();}
   else if(f.k==='spd')P.buffSpd=f.dur;
   else if(f.k==='arm'){P.buffArm=f.dur;P.buffArmValue=f.arm||.35;}
+  else if(f.k==='res'){P.buffResT=f.dur;P.buffRes=f.res||.35;P.buffResElement=f.element||null;}
   S.flasks[i]--;sfx('flask');saveCur();
   if(automatic)autoFlaskT=1.15;
   fx.push({x:P.x,y:P.y-16,t:.6,txt:f.short||f.n,c:f.c});
@@ -1456,6 +1458,7 @@ function update(dt){
   if(z.town)P.hp=Math.min(maxHp(),P.hp+maxHp()*.12*dt);
   P.buffSpd=Math.max(0,P.buffSpd-dt);
   P.buffArm=Math.max(0,P.buffArm-dt);
+  P.buffResT=Math.max(0,P.buffResT-dt);
   autoFlaskT=Math.max(0,autoFlaskT-dt);
   if(S.autoLifeFlask!==false&&autoFlaskT<=0&&P.hp/maxHp()<=.38){
     const lifeSlot=Array.from({length:FLASK_SLOT_COUNT},(_,i)=>i).find(i=>flaskDef(i).k==='hp'&&(S.flasks[i]||0)>0);
@@ -1542,19 +1545,19 @@ function update(dt){
       m.chargeWindup=.72;m.specialCd=4;m.chargeX=ex/e;m.chargeY=ey/e;m.atk=.65;fx.push({x:m.x,y:m.y,r:25,t:.72,c:'#d99b4c'});
     }
     if(m.charging>0){moveEnt(m,m.chargeX*m.v*3.15*dt,m.chargeY*m.v*3.15*dt);m.charging=Math.max(0,m.charging-dt);
-      if(!m.chargeHit&&Math.hypot(P.x-m.x,P.y-m.y)<m.r+18){hurt(m.dmg*1.35);m.chargeHit=true;shake=Math.max(shake,3);}
+      if(!m.chargeHit&&Math.hypot(P.x-m.x,P.y-m.y)<m.r+18){hurt(m.dmg*1.35,m.element);m.chargeHit=true;shake=Math.max(shake,3);}
     }else if(m.chargeWindup<=0){const keepAway=m.ranged?Math.max(76,m.ai==='spitter'?120:95):0;if(!m.ranged||e>keepAway||!see(m,P))moveEnt(m,ex/e*m.v*dt,ey/e*m.v*dt);}
     const nowDist=Math.hypot(P.x-m.x,P.y-m.y);
-    if(nowDist<m.r+14&&m.contactCd<=0&&m.charging<=0){m.contactCd=m.boss?1:m.rare?.78:.92;m.atk=.3;hurt(m.dmg*(m.boss?1.12:1));if(m.boss)shake=Math.max(shake,4);}
+    if(nowDist<m.r+14&&m.contactCd<=0&&m.charging<=0){m.contactCd=m.boss?1:m.rare?.78:.92;m.atk=.3;hurt(m.dmg*(m.boss?1.12:1),m.element);if(m.boss)shake=Math.max(shake,4);}
     if(m.contactCd>0)m.contactCd=Math.max(0,m.contactCd-dt);
     if(m.ai==='healer'&&m.cd<=0){const ally=mobs.filter(o=>o!==m&&o.hp>0&&Math.hypot(o.x-m.x,o.y-m.y)<118&&o.hp<o.max*.82).sort((a,b)=>(a.hp/a.max)-(b.hp/b.max))[0];
       if(ally){ally.hp=Math.min(ally.max,ally.hp+ally.max*.18);m.cd=5.8;fx.push({x:ally.x,y:ally.y-14,t:.55,txt:'+'+Math.round(ally.max*.18),c:'#a98ae0'});burst(ally.x,ally.y,7,'#9b73c7',7,36,1,22,80,1.3);}}
     if(m.cd>0)m.cd-=dt;
     if(m.cd<=0&&(m.ranged||m.ai==='caster'||m.ai==='healer'||m.ai==='shaman')&&nowDist<260&&see(m,P)){
       if(m.ai==='shaman'){const allies=mobs.filter(o=>o!==m&&o.hp>0&&Math.hypot(o.x-m.x,o.y-m.y)<105);allies.forEach(o=>{o.dmg=Math.max(o.dmg,o.dmg*1.10);o.buffT=3.5;});fx.push({x:m.x,y:m.y-12,t:.45,txt:'Кровавый обряд',c:'#c48be5'});m.cd=6.2;}
-      else{const speed=m.ai==='spitter'?148:118,damage=m.dmg*(m.boss?.52:.64);shots.push({x:m.x,y:m.y,vx:ex/e*speed,vy:ey/e*speed,t:2.4,d:damage,enemy:true,c:m.ai==='caster'?'#78c8dc':m.ai==='healer'?'#b18acb':'#e0455a',r:m.ai==='spitter'?3:2.5});m.atk=.38;m.cd=m.ai==='spitter'?2:m.ai==='caster'?2.15:2.55;}
+      else{const speed=m.ai==='spitter'?148:118,damage=m.dmg*(m.boss?.52:.64);shots.push({x:m.x,y:m.y,vx:ex/e*speed,vy:ey/e*speed,t:2.4,d:damage,element:m.element,enemy:true,c:m.ai==='caster'?'#78c8dc':m.ai==='healer'?'#b18acb':'#e0455a',r:m.ai==='spitter'?3:2.5});m.atk=.38;m.cd=m.ai==='spitter'?2:m.ai==='caster'?2.15:2.55;}
     }
-    if(m.boss&&m.cd<=0){m.cd=m.phase2?2.35:3.2;m.atk=.55;fx.push({x:P.x,y:P.y,r:m.phase2?66:52,t:.88,warn:m.dmg*(m.phase2?.72:.48),c:'#e03030'});if(m.phase2&&Math.random()<.5)fx.push({x:m.x,y:m.y,r:48,t:.9,warn:m.dmg*.42,c:'#b13d75'});}
+    if(m.boss&&m.cd<=0){m.cd=m.phase2?2.35:3.2;m.atk=.55;fx.push({x:P.x,y:P.y,r:m.phase2?66:52,t:.88,warn:m.dmg*(m.phase2?.72:.48),element:m.element,c:'#e03030'});if(m.phase2&&Math.random()<.5)fx.push({x:m.x,y:m.y,r:48,t:.9,warn:m.dmg*.42,element:m.element,c:'#b13d75'});}
   }
 
   // Снаряды
@@ -1562,7 +1565,7 @@ function update(dt){
     s.x+=s.vx*dt;s.y+=s.vy*dt;s.t-=dt;
     if(!floorAt(s.x,s.y))s.t=0;
     if(s.enemy){
-      if(Math.hypot(s.x-P.x,s.y-P.y)<10){hurt(s.d);s.t=0;}
+      if(Math.hypot(s.x-P.x,s.y-P.y)<10){hurt(s.d,s.element);s.t=0;}
     }else{
       const m=nearAll(s.x,s.y,28).find(m=>Math.hypot(m.x-s.x,m.y-s.y)<m.r+s.r+2);
       if(m){hit(m,s.d,s.gem);s.t=0;burst(m.x,m.y,8,s.c,6,50,1);}
@@ -1572,7 +1575,7 @@ function update(dt){
 
   for(const f of fx){
     f.t-=dt;
-    if(f.warn&&f.t<=0&&Math.hypot(P.x-f.x,P.y-f.y)<f.r)hurt(f.warn);
+    if(f.warn&&f.t<=0&&Math.hypot(P.x-f.x,P.y-f.y)<f.r)hurt(f.warn,f.element);
   }
   fx=fx.filter(f=>f.t>0);
   for(const p of pt){
