@@ -620,7 +620,7 @@ const TREE_REQ={};TREE.forEach(n=>{TREE_REQ[n.id]=n.i>1?n.b+(n.i-1):null;});
 /* ---- Задания ---- */
 const QUESTS=[
   {id:'q0',n:'Смерть на берегу',d:'Одолеть Хиллока на Сумрачном взморье',type:'boss',target:'twilight',rw:{xp:180,pts:1,cur:'alch'}},
-  {id:'q1',n:'Враг у ворот',d:'Добраться до Заставы Львиного глаза',type:'enter',target:'watch',rw:{xp:120,pts:1}},
+  {id:'q1',n:'Враг у ворот',d:'Добраться до Заставы Львиного глаза',type:'enter',target:'watch',rw:{xp:120,pts:1,flasks:['sapphire','ruby','topaz']}},
   {id:'q2',n:'Милосердная миссия',d:'Найти и победить Хейлрейка на Прибрежном острове',type:'boss',target:'tidal',rw:{xp:260,pts:1,cur:'alch'}},
   {id:'q3',n:'Разбивая яйца',d:'Найти и осмотреть три гнезда роа в Илистых низинах',type:'nests',target:'mud',rw:{xp:220,pts:1}},
   {id:'q4',n:'Обитатель глубин',d:'Победить древнюю тварь в Залитых глубинах',type:'boss',target:'flooded',rw:{xp:620,pts:1,cur:'chaos'}},
@@ -656,7 +656,7 @@ let CHARS=[],CUR_ID=null,S=null,newCls='marauder';
 function freshState(cls){
   const C=CLASSES[cls];
   const st={cls,lvl:1,xp:0,zone:'twilight',tree:[],qpts:0,quests:{q0:{accepted:true},q1:{accepted:true}},
-    gems:[null,null,null,null,null],gemBag:[],supBag:[],starterChoice:true,inv:[],cur:{},
+    gems:[null,null,null,null,null],gemBag:[],supBag:[],starterChoice:true,inv:[],cur:{},achievements:{},
     eq:{weapon:null,armor:null,ring:null,amulet:null},
     flaskSlots:DEFAULT_FLASK_SLOTS.slice(),flaskBag:[],flasks:DEFAULT_FLASK_SLOTS.map(id=>FLASK_MAP[id].ch),autoLifeFlask:true,wp:{},hp:0,mana:0,kills:0,super:null,t:Date.now()};
   C.gems.forEach((k,i)=>st.gems[i]={k,lv:1,xp:0,sup:[]});
@@ -665,7 +665,7 @@ function freshState(cls){
 function normState(st){
   if(!st)return;
   st.tree=Array.isArray(st.tree)?st.tree:[];st.inv=Array.isArray(st.inv)?st.inv:[];st.cur=st.cur||{};st.gemBag=Array.isArray(st.gemBag)?st.gemBag:[];st.supBag=Array.isArray(st.supBag)?st.supBag:[];
-  st.eq=st.eq||{weapon:null,armor:null,ring:null,amulet:null};
+  st.eq=st.eq||{weapon:null,armor:null,ring:null,amulet:null};st.achievements=st.achievements||{};
   st.gems=Array.isArray(st.gems)&&st.gems.length===5?st.gems:[null,null,null,null,null];
   // Миграция старого пояса: сохраняем заряды и выдаём пять стартовых фляг.
   if(!Array.isArray(st.flaskSlots)||st.flaskSlots.length!==FLASK_SLOT_COUNT)st.flaskSlots=DEFAULT_FLASK_SLOTS.slice();
@@ -738,6 +738,26 @@ let gcd=[0,0,0,0,0],dashCd=0,dashIFrames=0,lastDropT=0,superCd=0,lastWorldTap=0;
 let B={dmg:0,hp:0,mana:0,crit:0,cdr:0,spd:0,leech:0,aoe:0,armor:0,flat:0};
 
 function say(m){ msg=m; msgT=2.5; }
+const ACHIEVEMENTS=[
+  {id:'first_character',n:'Из праха — в путь',d:'Создай своего первого изгнанника.',ico:'✦'},
+  {id:'first_boss',n:'Последний прилив',d:'Победи Хиллока на Сумрачном взморье.',ico:'⚔'},
+  {id:'first_town',n:'Есть ещё надежда',d:'Доберись до Заставы Львиного глаза и выполни первое поручение.',ico:'⌂'},
+  {id:'first_flask',n:'Старая добрая фляга',d:'Найди или получи редкую флягу.',ico:'◉'},
+  {id:'rhoa_nests',n:'Ни одно яйцо не уцелело',d:'Осмотри три гнезда роа в Илистых низинах.',ico:'⌘'},
+  {id:'fairgraves',n:'Моряк без покоя',d:'Победи капитана Фейргрейвса.',ico:'⚓'},
+  {id:'merveil',n:'Тишина после сирены',d:'Победи Мервейл и заверши первый акт.',ico:'❖'}
+];
+function unlockAchievement(id){
+  if(!S||!ACHIEVEMENTS.some(a=>a.id===id))return false;
+  S.achievements=S.achievements||{};
+  if(S.achievements[id])return false;
+  S.achievements[id]=Date.now();
+  const a=ACHIEVEMENTS.find(x=>x.id===id);
+  say('ДОСТИЖЕНИЕ · '+a.n);sfx('levelup');
+  if(P)fx.push({x:P.x,y:P.y-24,t:1.35,txt:'✦ '+a.n,c:'#e6c27b'});
+  saveCur(true);
+  return true;
+}
 function ensureP(){
   if(!P) P={x:0,y:0,face:1,step:0,atk:0,atkCd:0,dash:0,hp:0,mana:0,buffSpd:0,buffArm:0};
   return P;
@@ -1308,11 +1328,18 @@ function checkQuest(type,target){
       if(q.rw.xp)S.xp+=q.rw.xp;
       if(q.rw.pts)S.qpts+=q.rw.pts;
       if(q.rw.cur)S.cur[q.rw.cur]=(S.cur[q.rw.cur]||0)+1;
+      if(q.rw.flasks)S.pendingFlaskReward={questId:q.id,choices:q.rw.flasks.slice()};
+      if(q.id==='q0')unlockAchievement('first_boss');
+      if(q.id==='q1')unlockAchievement('first_town');
+      if(q.id==='q3')unlockAchievement('rhoa_nests');
+      if(q.id==='q6')unlockAchievement('fairgraves');
+      if(q.id==='q7')unlockAchievement('merveil');
       say('Задание: '+q.n+' выполнено!');
       sfx('levelup');
       saveCur(true);
     }
   }
+  if(S.pendingFlaskReward)openFlaskReward();
 }
 
 /* ============ ОБНОВЛЕНИЕ ============ */
@@ -2246,6 +2273,8 @@ function openPanel(name){
   else if(name==='tree') renderTree();
   else if(name==='map') renderMap();
   else if(name==='ranks') renderLeaderboard();
+  else if(name==='achievements') renderAchievements();
+  else if(name==='flaskReward') renderFlaskReward();
 }
 let leaderboardSyncTimer=null,leaderboardRows=[],leaderboardSelectedId=null,leaderboardLoading=false,leaderboardConnected=false;
 function localLeaderboardRows(){
@@ -2330,6 +2359,33 @@ function renderLeaderboard(){
   }
   h+='</div>';
   $('panel').innerHTML=h;$('panel').style.display='block';panelOpen='ranks';
+}
+function renderAchievements(){
+  if(!S){renderCharList();return;}
+  const got=ACHIEVEMENTS.filter(a=>S.achievements?.[a.id]);
+  let h=`<div class="wrap"><h1>Достижения</h1><p>Память изгнанника · получено ${got.length} из ${ACHIEVEMENTS.length}</p>
+    <div class="row"><button onclick="closePanel()">← Назад в игру</button></div>`;
+  for(const a of ACHIEVEMENTS){
+    const done=!!S.achievements?.[a.id];
+    h+=`<div class="item-card" style="--ic:${done?'#d7b36a':'#5f5545'};opacity:${done?1:.55}">
+      <div class="top"><div class="item-ico">${done?a.ico:'?'}</div><div style="flex:1"><b style="color:${done?'#e4c47f':'#a79a82'}">${esc(a.n)}</b><small>${esc(a.d)}</small><small>${done?'ПОЛУЧЕНО':'ЕЩЁ НЕ ОТКРЫТО'}</small></div></div></div>`;
+  }
+  h+='</div>';$('panel').innerHTML=h;$('panel').style.display='block';panelOpen='achievements';
+}
+function renderFlaskReward(){
+  if(!S||!S.pendingFlaskReward){closePanel();return;}
+  const r=S.pendingFlaskReward;
+  let h='<div class="wrap"><h1>Награда за поручение</h1><p>Выбери одну флягу. Она попадёт в запас; её можно надеть в инвентаре.</p><div class="row"><button onclick="closePanel()">Выбрать позже</button></div>';
+  for(const id of r.choices||[]){
+    const f=FLASK_MAP[id];if(!f)continue;
+    h+='<div class="item-card" style="--ic:'+f.c+'"><div class="top"><div class="item-ico">◉</div><div style="flex:1"><b style="color:'+f.c+'">'+esc(f.n)+'</b><small>'+esc(f.desc||'Заряды: '+f.max)+'</small></div></div><div class="acts"><button onclick="claimQuestFlask(\''+id+'\')">Выбрать эту флягу</button></div></div>';
+  }
+  h+='</div>';$('panel').innerHTML=h;$('panel').style.display='block';panelOpen='flaskReward';
+}
+function claimQuestFlask(id){
+  if(!S||!S.pendingFlaskReward||!S.pendingFlaskReward.choices.includes(id)||!FLASK_MAP[id])return;
+  S.flaskBag.push(id);S.pendingFlaskReward=null;unlockAchievement('first_flask');
+  say('Получена фляга: '+FLASK_MAP[id].n);saveCur(true);closePanel();
 }
 async function loadLeaderboard(){
   leaderboardLoading=true;leaderboardRows=localLeaderboardRows();renderLeaderboard();
@@ -2426,6 +2482,8 @@ function refreshPanel(){
   else if(panelOpen==='npc') renderTownNpc(activeTownNpc||'tarkleigh');
   else if(panelOpen==='settings') renderSettings();
   else if(panelOpen==='ranks') renderLeaderboard();
+  else if(panelOpen==='achievements') renderAchievements();
+  else if(panelOpen==='flaskReward') renderFlaskReward();
 }
 
 /* --- Главное меню (список персонажей) --- */
@@ -2445,7 +2503,7 @@ function renderCharList(){
       <button class="del" onclick="deleteChar('${c.id}')" title="Удалить">✕</button>
     </div>`;
   });
-  h+=`<h2>Создать персонажа</h2><div class="cls-grid">`;
+  h+=`<div class="row"><button onclick="openPanel('ranks');loadLeaderboard()">Таблица изгнанников</button></div><h2>Создать персонажа</h2><div class="cls-grid">`;
   for(const k in CLASSES){
     const c=CLASSES[k];
     h+=`<button class="cls-card cls-${k}${newCls===k?' sel':''}" onclick="newCls='${k}';renderCharList()">
@@ -2482,7 +2540,7 @@ function doCreate(){
   const name=inp?(inp.value||'').trim().slice(0,20):'';
   const c={id:'c'+Date.now().toString(36), name:name||CLASSES[newCls].n, cls:newCls, state:freshState(newCls)};
   CHARS.push(c); saveAll(true);
-  selectChar(c.id);
+  selectChar(c.id);unlockAchievement('first_character');
 }
 
 /* --- Персонаж (статы + экипировка) --- */
@@ -2500,6 +2558,7 @@ function renderCharSheet(){
     <div class="row">
       <button onclick="closePanel()">← Назад в игру</button>
     </div>
+    <div class="row"><button onclick="openPanel('tree')">Древо пассивок</button><button onclick="openPanel('achievements')">Достижения</button><button onclick="openPanel('ranks');loadLeaderboard()">Таблица игроков</button></div>
     <div class="item-card char-identity" style="border-left:4px solid ${cl.tint}"><b style="color:${cl.tint};font-size:16px">${cl.t} · ${cl.n}</b><p>${cl.d}. Характеристики класса задают масштабирование умений и стиль боя.</p><div class="cur-grid"><div class="cur-card">СИЛА ${cl.str}</div><div class="cur-card">ЛОВКОСТЬ ${cl.agi}</div><div class="cur-card">ИНТЕЛЛЕКТ ${cl.int}</div><div class="cur-card">Здоровье ${maxHp()}</div></div></div>
     <div class="row"><button onclick="openPanel('tree')">${pointsAvail()>0?'✦ ВЫБРАТЬ БИЛД':'Древо пассивок'}</button><button onclick="openPanel('gems')">Камни умений</button><button onclick="openPanel('map')">Карта и квесты</button><button onclick="renderSettings()">Настройки звука</button></div>
     <h2>Характеристики</h2>
