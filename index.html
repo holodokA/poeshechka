@@ -3040,16 +3040,32 @@ function renderTree(){
   svg+='</svg>';
   const branchText=BRANCHES.map(b=>b.nm).join(' · ');
   const startText=(TREE_STARTS[S.cls]||TREE_STARTS.marauder).map(id=>TREE_MAP[id].n).join(' и ');
+  const statLabels={dmg:'урон умений',hp:'максимальное здоровье',mana:'максимальная мана',crit:'шанс критического удара',cdr:'сокращение перезарядки',spd:'скорость движения',leech:'вампиризм',aoe:'радиус умений',armor:'броня',flat:'дополнительный урон атаки'};
+  const available=TREE.filter(n=>canTakeNode(n.id));
   let h=`<div class="wrap"><h1>Пассивное древо</h1>
     <p>Очки: <b style="color:#e8c879">${pts}</b> · изучено: ${S.tree.length}/36</p>
     <p>Стартовые пути класса: <b>${esc(startText)}</b></p>
     <div class="row"><button onclick="closePanel()">← Назад в игру</button></div>
     ${svg}
     <p style="text-align:center;font-size:10px">${esc(branchText)}</p>
-    <h2>Выбранные пассивы</h2>`;
+    <h2>Доступные пассивки (${available.length})</h2>`;
+  if(available.length){
+    h+='<p style="font-size:11px;color:#b9a887">Выбери бонус. Можно нажать и на узел на самой схеме.</p>';
+    for(const n of available){
+      const br=BRANCHES.find(x=>x.id===n.b);
+      h+=`<div class="item-card" style="--ic:${br.col}">
+        <div class="top"><div class="item-ico" style="color:${br.col}">${n.big?'✦':n.n[0]}</div>
+          <div style="flex:1"><b style="color:${n.big?'#e8c879':'#e2d4bd'}">${esc(n.n)}${n.big?' · КРУПНЫЙ ПАССИВ':''}</b>
+          <small>+${n.v} · ${esc(statLabels[n.stat]||n.stat)} · ветка «${esc(br.nm)}»</small></div>
+          <button onclick="takeNode('${n.id}')">Изучить</button>
+        </div></div>`;
+    }
+  }else if(pts<=0)h+='<p>Свободных очков нет. Получи новый уровень или выполни поручение.</p>';
+  else h+='<p>Нет доступных узлов. Продолжи развивать уже открытую ветку.</p>';
+  h+='<h2>Выбранные пассивы</h2>';
   if(!S.tree.length)h+='<p>Начни с одной из подсвеченных стартовых точек. Соединённые узлы открывают новые пути; золотые крупные узлы дают более сильный бонус.</p>';
   for(const id of S.tree){
-    const n=TREE_MAP[id];if(n)h+=`<div class="cur-card" style="margin:4px 0">${esc(n.n)} · <span style="color:#e8c879">+${n.v} ${esc(n.stat)}</span></div>`;
+    const n=TREE_MAP[id];if(n)h+=`<div class="cur-card" style="margin:4px 0">${esc(n.n)} · <span style="color:#e8c879">+${n.v} ${esc(statLabels[n.stat]||n.stat)}</span></div>`;
   }
   h+='</div>';$('panel').innerHTML=h;$('panel').style.display='block';panelOpen='tree';
 }
