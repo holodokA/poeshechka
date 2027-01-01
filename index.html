@@ -11,28 +11,29 @@
 *{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden;background:#050607;color:#d8ccae;font:16px Forum,Georgia,serif}
 canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
-#bar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;padding:10px 10px calc(10px + env(safe-area-inset-bottom))}
+#bar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;padding:10px 10px calc(10px + env(safe-area-inset-bottom));z-index:6}
 button{font:inherit;color:#e6d6ad;background:#17130e;border:1px solid #766038;border-radius:3px;padding:11px;cursor:pointer}
 #bar button{flex:1}
 button.on{border-color:#f0c35a;background:#3a2a12}
 button:disabled{opacity:.35}
-#panel{position:fixed;inset:0;background:#0b0a08f5;overflow:auto;padding:calc(16px + env(safe-area-inset-top)) 14px 24px;display:none;z-index:10}
+#panel{position:fixed;inset:0;background:#0b0a08f7;overflow:auto;padding:calc(18px + env(safe-area-inset-top)) 16px 30px;display:none;z-index:10}
+#panel.open{display:block}
 h2{font-weight:400;margin-bottom:10px}
 .row{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 16px}
 p{color:#a2967c;margin:6px 0}
 svg{width:100%;max-width:460px;display:block;margin:auto;touch-action:manipulation}
 .title{min-height:100%;max-width:420px;margin:auto;display:flex;flex-direction:column;justify-content:flex-end;gap:10px;text-align:center}
-h1{font-weight:400;font-size:44px;line-height:1.1;color:#e9d29a;text-shadow:0 0 30px #c2561f}
-.title p{margin-bottom:24px}.title button{text-align:left;padding:14px 16px;background:linear-gradient(90deg,#2b1a10,#100c09)}
+h1{font-weight:400;font-size:42px;line-height:1.1;color:#e9d29a;text-shadow:0 0 30px #c2561f}
+.title p{margin-bottom:20px}.title button{text-align:left;padding:14px 16px;background:linear-gradient(90deg,#2b1a10,#100c09)}
 .title b{display:block;font-size:22px;font-weight:400}.title span{color:#a2967c}
 #panel:has(.title){background:radial-gradient(ellipse at 50% 105%,#8a3210 0,#2a0f08 30%,#060505 70%)}
-.char-card{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px;margin:8px 0;border:1px solid #766038;background:linear-gradient(90deg,#241a12,#100c09);border-radius:4px}
+.char-card{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;margin:8px 0;border:1px solid #766038;background:linear-gradient(90deg,#241a12,#100c09);border-radius:4px}
 .char-card .info{text-align:left}
 .char-card .info b{font-size:20px;display:block;color:#e9d29a}
 .char-card .info span{font-size:13px;color:#a2967c}
 .char-card .actions{display:flex;gap:6px}
 .char-card button{padding:8px 12px;font-size:14px}
-.dash-btn{position:fixed;right:14px;bottom:calc(70px + env(safe-area-inset-bottom));width:74px;height:74px;border-radius:50%;background:#17130ecc;border:2px solid #766038;color:#e6d6ad;font-size:14px;display:none;align-items:center;justify-content:center;z-index:5;text-align:center;line-height:1.1}
+.dash-btn{position:fixed;right:14px;bottom:calc(74px + env(safe-area-inset-bottom));width:74px;height:74px;border-radius:50%;background:#17130ecc;border:2px solid #766038;color:#e6d6ad;font-size:14px;display:none;align-items:center;justify-content:center;z-index:5;text-align:center;line-height:1.1}
 .dash-btn:active{background:#3a2a12}
 .dash-btn.cool{opacity:.4}
 </style>
@@ -74,14 +75,12 @@ const LOC=[['Затонувший берег','#101a1d','#6f8f7a'],['Гнилы�
 const CLS={Дикарь:'blade',Ведьма:'ember',Буревестник:'storm'};
 const INFO={Дикарь:'Ближний бой, удар по толпе',Ведьма:'Огненные снаряды издалека',Буревестник:'Молния прыгает между врагами'};
 
-// ===== Хранилище персонажей =====
 const STORE_KEY='ashen_v3_chars';
-let CHARS=[]; // [{id, cls, lvl, zone, state}]
-let CUR_ID=null;
-let S=null,P={x:0,y:0,hp:100},mobs=[],shots=[],fx=[],cds=[0,0,0],kills=0,paused=true,joy=null,keys={},msg='',msgT=0;
+let CHARS=[]; let CUR_ID=null; let S=null;
+let P={x:0,y:0,hp:100},mobs=[],shots=[],fx=[],cds=[0,0,0],kills=0,paused=true,joy=null,keys={},msg='',msgT=0;
 let map=new Set(),props=[],decor=[],goal={x:0,y:0},blood=[],chests=[],altars=[];
-const T=48;
-const Z=.85,iso=(x,y)=>[(x-y)*Z,(x+y)*Z/2];
+const T=48, Z=.85;
+const iso=(x,y)=>[(x-y)*Z,(x+y)*Z/2];
 const need=()=>Math.floor(40*Math.pow(S.lvl,1.5));
 const points=()=>S.lvl-1-S.tree.length;
 const cnt=b=>S.tree.filter(i=>(i/5|0)==b&&i%5<4).length;
@@ -93,45 +92,38 @@ function saveAll(){try{localStorage.setItem(STORE_KEY,JSON.stringify(CHARS))}cat
  try{tg&&tg.CloudStorage.setItem(STORE_KEY,JSON.stringify(CHARS))}catch(e){}}
 function saveCur(){if(!S||!CUR_ID)return;const c=CHARS.find(x=>x.id===CUR_ID);if(c){c.lvl=S.lvl;c.zone=S.zone;c.state=S;saveAll()}}
 
-// ===== ЭКРАН ВЫБОРА =====
+function panelHTML(h){$('panel').innerHTML=h;$('panel').classList.add('open');paused=true;joy=null;keys={}}
+function closePanel(){$('panel').classList.remove('open');if(S){paused=false;P.hp=Math.min(P.hp,maxHp());saveCur()}}
+
 function showSelect(){
  paused=true;S=null;CUR_ID=null;$('dashBtn').style.display='none';
- const list=CHARS.map(c=>`<div class="char-card">
+ const list=CHARS.length?CHARS.map(c=>`<div class="char-card">
    <div class="info"><b>${c.cls}</b><span>Ур. ${c.lvl} · ${LOC[c.zone%4][0]}</span></div>
    <div class="actions">
      <button onclick="pickChar('${c.id}')">Играть</button>
      <button onclick="delChar('${c.id}')">✕</button>
-   </div></div>`).join('');
- show(`<div class="title"><h1>THE EXILES</h1><p>Выбери изгнанника</p>
-   ${list||'<p>Нет персонажей. Создай первого!</p>'}
-   <button onclick="showCreate()"><b>+ Создать</b><span>Новый герой</span></button>
- </div>`);
+   </div></div>`).join(''):'<p>Нет персонажей. Создай первого!</p>';
+ panelHTML(`<div class="title"><h1>THE EXILES</h1><p>Выбери изгнанника</p>${list}
+   <button onclick="showCreate()"><b>+ Создать</b><span>Новый герой</span></button></div>`);
 }
 function showCreate(){
- show(`<div class="title"><h1>НОВЫЙ ИЗГНАННИК</h1><p>Выбери класс</p>
+ panelHTML(`<div class="title"><h1>НОВЫЙ ИЗГНАННИК</h1><p>Выбери класс</p>
   ${Object.keys(CLS).map(c=>`<button onclick="newChar('${c}')"><b>${c}</b><span>${INFO[c]}</span></button>`).join('')}
-  <button onclick="showSelect()"><b>← Назад</b><span>К списку</span></button>
- </div>`);
+  <button onclick="showSelect()"><b>← Назад</b><span>К списку</span></button></div>`);
 }
 function newChar(cls){
  const id='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
  const st=fresh(cls);
- CHARS.push({id,cls,lvl:1,zone:0,state:st});
- saveAll();pickChar(id);
+ CHARS.push({id,cls,lvl:1,zone:0,state:st}); saveAll(); pickChar(id);
 }
 function pickChar(id){
  CUR_ID=id;const c=CHARS.find(x=>x.id===id);if(!c)return;
- S=JSON.parse(JSON.stringify(c.state));
- reset(true);
- $('panel').style.display='none';paused=false;
- $('dashBtn').style.display='flex';
+ S=JSON.parse(JSON.stringify(c.state)); reset();
+ $('panel').classList.remove('open');paused=false;$('dashBtn').style.display='flex';
 }
-function delChar(id){
- CHARS=CHARS.filter(x=>x.id!==id);saveAll();showSelect();
-}
-function backToSelect(){saveCur();showSelect();}
+function delChar(id){CHARS=CHARS.filter(x=>x.id!==id);saveAll();showSelect()}
+function backToSelect(){saveCur();showSelect()}
 
-// ===== СТЕЙТ =====
 const fresh=c=>({cls:c,lvl:1,xp:0,tree:[],zone:0,gems:[{s:CLS[c],sup:[]},{s:null,sup:[]},{s:null,sup:[]}],t:0});
 function say(t){msg=t;msgT=2.5}
 const floor=(x,y)=>map.has(Math.floor(x/T)+','+Math.floor(y/T));
@@ -140,9 +132,9 @@ function move(o,dx,dy){if(floor(o.x+dx,o.y))o.x+=dx;if(floor(o.x,o.y+dy))o.y+=dy
 function mob(x,y,type){const k=1+S.zone*.55,boss=type=='boss',rare=type=='rare',hp=(boss?900:rare?160:type=='bow'?30:45)*k;
  mobs.push({x,y,hp,max:hp,k,boss,rare,ranged:type=='bow',r:boss?28:rare?18:13,v:boss?60:60+Math.random()*30,cd:1.5,aggro:false,pack:mobs.pk,ph:Math.random()*6})}
 
-function reset(keepState){
+function reset(){
  mobs=[];shots=[];fx=[];props=[];decor=[];blood=[];chests=[];altars=[];map=new Set();
- P={x:24,y:24,hp:maxHp(),step:0,face:1,dash:0,shield:0,powerT:0};
+ P={x:24,y:24,hp:maxHp(),step:0,face:1,dash:0,powerT:0};
  let i=0,j=0;const way=Math.random()<.5;
  for(let n=0;n<=64;n++){const R=n==0||n==64?5:n%9==0?4:2;
   for(let a=-R;a<=R;a++)for(let b=-R;b<=R;b++)if(a*a+b*b<=R*R+1)map.add((i+a)+','+(j+b));
@@ -151,9 +143,8 @@ function reset(keepState){
   if(n>5&&n<60&&n%5==0){mobs.pk=n;const c=3+Math.random()*3+Math.min(S.zone,3)|0;
    for(let m=0;m<c;m++)mob(x+Math.random()*120-60,y+Math.random()*120-60,m==0&&n%15==0?'rare':Math.random()<.22?'bow':'melee')}
   if(n==64){mobs.pk=n;mob(x,y,'boss');goal={x,y}}
-  // сундуки/алтари
   if(n%13==7)chests.push({x:x+30,y:y-30,open:false});
-  if(n%17==9)altars.push({x:x-40,y:y+40,used:false,cd:0});
+  if(n%17==9)altars.push({x:x-40,y:y+40,used:false});
   const main=(n/11|0)%2==0?way:!way;if(Math.random()<.75?main:!main)i+=2;else j-=2}
  for(const k of map){const[a,b]=k.split(',').map(Number);
   if(Math.random()<.03)props.push({x:a*T+24,y:b*T+24,h:Math.random()});
@@ -185,9 +176,7 @@ function cast(gem){const s=SK[gem.s],has=x=>gem.sup.includes(x),n=has('multi')?3
    fx.push({x:from.x,y:from.y,x2:m.x,y2:m.y,t:.15,c:s.c});done.push(m);from=m;hit(m,d,gem)}}
  return true}
 
-function hurt(d){if(P.shield>0){P.shield=Math.max(0,P.shield-d);return}
- if(key(1)&&Math.random()<.25)return;P.hp-=d*(key(3)?.75:1)}
-
+function hurt(d){if(key(1)&&Math.random()<.25)return;P.hp-=d*(key(3)?.75:1)}
 function doDash(){
  if(P.dash>0)return;
  let dx=(keys.d?1:0)-(keys.a?1:0),dy=(keys.s?1:0)-(keys.w?1:0);
@@ -208,10 +197,7 @@ function update(dt){
  move(P,wx/l*v*dt,wy/l*v*dt);if(raw>.1){P.step+=dt*11;if(dx)P.face=dx>0?1:-1}
  S.gems.forEach((gem,i)=>{cds[i]-=dt;if(!gem.s||cds[i]>0||!cast(gem))return;
   cds[i]=SK[gem.s].cd*(1-stat(4))*(gem.sup.includes('haste')?.75:1);if(key(4)&&Math.random()<.25)cast(gem)});
- // сундуки
- for(const ch of chests){if(!ch.open&&Math.hypot(P.x-ch.x,P.y-ch.y)<40){ch.open=true;
-   S.xp+=30;say('Сундук: +30 опыта');saveCur();fx.push({x:ch.x,y:ch.y,t:.5,txt:'+30',c:'#ffd34d'})}}
- // алтари
+ for(const ch of chests){if(!ch.open&&Math.hypot(P.x-ch.x,P.y-ch.y)<40){ch.open=true;S.xp+=30;say('Сундук: +30 опыта');saveCur();fx.push({x:ch.x,y:ch.y,t:.5,txt:'+30',c:'#ffd34d'})}}
  for(const al of altars){if(!al.used&&Math.hypot(P.x-al.x,P.y-al.y)<36){al.used=true;P.powerT=15;say('Алтарь силы: +30% урона на 15с');fx.push({x:al.x,y:al.y,r:50,t:.4,c:'#ffd34d'})}}
  for(const m of mobs){const ex=P.x-m.x,ey=P.y-m.y,e=Math.hypot(ex,ey)||1;
   if(!m.aggro){if(e<270&&see(m,P))wake(m);continue}
@@ -230,7 +216,6 @@ function update(dt){
  if(P.hp<=0){S.xp=S.xp*.8|0;saveCur();reset();say('Вы пали. Потеряно 20% опыта')}
 }
 
-// ===== ГРАФИКА =====
 function oval(x,y,rx,ry,c){g.fillStyle=c;g.beginPath();g.ellipse(x,y,rx,ry,0,0,7);g.fill()}
 function poly(c,...p){g.fillStyle=c;g.beginPath();g.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.fill()}
 function line(c,w,...p){g.strokeStyle=c;g.lineWidth=w;g.lineCap='round';g.beginPath();g.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.stroke()}
@@ -272,7 +257,6 @@ function draw(){const z=LOC[S.zone%4],now=performance.now()/1000,[px,py]=iso(P.x
   const wall=(x1,y1,x2,y2,c)=>{poly(c,x1,y1,x2,y2,x2,y2-55,x1,y1-55);line('#0009',1,x1,y1-18,x2,y2-18);line('#0009',1,x1,y1-37,x2,y2-37);line(z[2]+'88',2,x1,y1-55,x2,y2-55)};
   if(!map.has(i+','+(j-1)))wall(x,y,x+tw,y+th,'#25211d');
   if(!map.has((i-1)+','+j))wall(x-tw,y+th,x,y,'#1a1715')}
- // сундуки/алтари
  for(const ch of chests){const[x,y]=iso(ch.x,ch.y);poly('#3a2a12',x-14,y,x+14,y,x+10,y-16,x-10,y-16);if(!ch.open){poly('#5a4218',x-14,y,x+14,y,x+10,y-4,x-10,y-4);oval(x,y-10,3,2,'#e8c14e')}else{oval(x,y-10,8,4,'#e8c14e88')}}
  for(const al of altars){const[x,y]=iso(al.x,al.y);line('#4a3a1e',5,x,y,x,y-46);oval(x,y-50,8,6,al.used?'#333':'#c7a84a');if(!al.used)oval(x,y-50,14,9,'#c7a84a33')}
  for(const f of fx)if(f.r){const[x,y]=iso(f.x,f.y);g.strokeStyle=f.c;g.lineWidth=3;g.beginPath();g.ellipse(x,y,f.r*Z*1.41,f.r*Z*.7,0,0,7);g.stroke();oval(x,y,f.r*Z*1.41,f.r*Z*.7,f.c+'22')}
@@ -328,12 +312,10 @@ cv.onpointerup=cv.onpointercancel=()=>joy=null;
 onkeydown=e=>keys[e.code.slice(-1).toLowerCase()]=1;onkeyup=e=>keys[e.code.slice(-1).toLowerCase()]=0;
 $('dashBtn').onpointerdown=e=>{e.preventDefault();doDash()};
 
-function show(h){paused=true;joy=null;keys={};$('panel').innerHTML=h;$('panel').style.display='block'}
-function close_(){$('panel').style.display='none';paused=false;P.hp=Math.min(P.hp,maxHp());saveCur()}
 const btn=(t,f,on,off)=>`<button class="${on?'on':''}" ${off?'disabled':''} onclick="${f}">${t}</button>`;
-const done=()=>btn('Вернуться в бой','close_()');
+const done=()=>btn('Вернуться в бой','closePanel()');
 
-function openGems(){if(!S)return;show('<h2>Камни умений</h2><p>Три умения, у каждого до двух камней поддержки.</p>'+
+function openGems(){if(!S)return;panelHTML('<h2>Камни умений</h2><p>Три умения, у каждого до двух камней поддержки.</p>'+
  S.gems.map((gm,i)=>`<h2>Ячейка ${i+1}</h2><div class="row">`+Object.entries(SK).map(([k,s])=>btn(s.n+(s.l>S.lvl?` (ур. ${s.l})`:''),`setSk(${i},'${k}')`,gm.s==k,s.l>S.lvl)).join('')+
  '</div><div class="row">'+Object.entries(SUP).map(([k,s])=>btn(s.n+(s.l>S.lvl?` (ур. ${s.l})`:''),`setSup(${i},'${k}')`,gm.sup.includes(k),s.l>S.lvl)).join('')+'</div>').join('')+done())}
 function setSk(i,k){const was=S.gems[i].s;S.gems.forEach(x=>{if(x.s==k)x.s=was});S.gems[i].s=k;saveCur();openGems()}
@@ -347,24 +329,26 @@ function openTree(sel){if(!S)return;let s='';for(let id=0;id<25;id++){const[x,y]
   s+=`<circle cx="${x}" cy="${y}" r="${id%5==4?13:9}" fill="${S.tree.includes(id)?'#e0ac45':'#17130e'}" stroke="${id===sel?'#fff':can(id)?'#f0c35a':'#5a4a2c'}" stroke-width="2" onclick="openTree(${id})"/>`}
  BR.forEach((b,i)=>{const[x,y]=pos(i*5+4);s+=`<text x="${x}" y="${y+28}" fill="#d8ccae" font-size="14" text-anchor="middle">${b[0]}</text>`});
  const info=sel==null?'Нажмите на узел.':sel%5==4?BR[sel/5|0][4]:BR[sel/5|0][3];
- show(`<h2>Дерево пассивок. Очков: ${points()}</h2><svg viewBox="0 0 400 400"><circle cx="200" cy="200" r="12" fill="#e0ac45"/>${s}</svg><p>${info}</p><div class="row">`+
+ panelHTML(`<h2>Дерево пассивок. Очков: ${points()}</h2><svg viewBox="0 0 400 400"><circle cx="200" cy="200" r="12" fill="#e0ac45"/>${s}</svg><p>${info}</p><div class="row">`+
  (sel!=null?btn('Изучить',`take(${sel})`,false,!can(sel)):'')+btn('Сбросить дерево','S.tree=[];saveCur();openTree()')+done()+'</div>')}
 function take(id){if(can(id)){S.tree.push(id);saveCur()}openTree(id)}
 
-function menu(){showSelect()}
-function loadAll(){return JSON.parse(localStorage.getItem(STORE_KEY)||'[]')}
+// ===== СТАРТ =====
 function boot(){
- let local=null;try{local=loadAll()}catch(e){}
- if(local&&local.length){CHARS=local;showSelect();return}
- // миграция со старого формата
- let old=null;try{old=JSON.parse(localStorage.getItem('ashen')||'null')}catch(e){}
- if(old&&old.cls){const st=fresh(old.cls);Object.assign(st,old);CHARS=[{id:'c0',cls:old.cls,lvl:st.lvl,zone:st.zone,state:st}];saveAll();showSelect()}
- else showSelect();
+ let loaded=null;
+ try{loaded=JSON.parse(localStorage.getItem(STORE_KEY)||'null')}catch(e){}
+ if(Array.isArray(loaded)&&loaded.length){CHARS=loaded}
+ showSelect();
 }
-if(tg&&tg.initData&&tg.isVersionAtLeast('6.9'))tg.CloudStorage.getItem(STORE_KEY,(e,v)=>{if(v)try{const arr=JSON.parse(v);if(arr&&arr.length)CHARS=arr}catch(_){};boot()});else boot();
+if(tg&&tg.initData&&tg.isVersionAtLeast('6.9')){
+ tg.CloudStorage.getItem(STORE_KEY,(e,v)=>{
+  if(v){try{const arr=JSON.parse(v);if(Array.isArray(arr)&&arr.length&&(!CHARS.length))CHARS=arr}catch(_){}}
+  boot();
+ });
+}else boot();
 
 let last=performance.now();
-(function loop(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;if(S){if(!paused&&!document.hidden)update(dt);draw()}requestAnimationFrame(loop)})(last);
+(function loop(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;if(S&&!paused){update(dt)}if(S){draw()}requestAnimationFrame(loop)})(last);
 </script>
 </body>
 </html>
