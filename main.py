@@ -12,7 +12,6 @@ app.add_middleware(
     allow_origins=["*"], allow_methods=["*"], allow_headers=["*"],
 )
 
-# ============ КЛАССЫ ============
 CLASSES = {
     "marauder": {"name": "Marauder", "title": "Дикарь", "color": "#c0392b",
                  "str": 16, "agi": 8, "int": 6, "vit": 14, "hp": 140, "mana": 40,
@@ -28,7 +27,6 @@ CLASSES = {
                  "start_gems": ["cleave", "fireball"]},
 }
 
-# ============ КАМНИ УМЕНИЙ ============
 SKILLS = {
     "cleave": {"name": "Cleave", "color": "#c0392b", "icon": "⚔️",
                "base": 18, "scale": "str", "coef": 2.2, "cd": 2.0, "mana": 0},
@@ -44,8 +42,9 @@ SKILLS = {
                       "base": 14, "scale": "int", "coef": 2.0, "cd": 3.5, "mana": 10},
 }
 
-# ============ ЗОНЫ АКТА 1 ============
 ZONES = [
+    {"id": "watch", "name": "Логово льва", "act": 1, "order": 0, "min_level": 1, "theme": "town",
+     "mobs": [], "town": True},
     {"id": "coast", "name": "The Coast", "act": 1, "order": 1, "min_level": 1, "theme": "coast",
      "mobs": [
          {"name": "Drowned Zombie", "shape": "zombie", "hp_max": 65, "damage": 4, "xp": 20, "gold": 7},
@@ -73,10 +72,11 @@ def get_zone(zone_id):
 
 def spawn_mob(zone_id):
     z = get_zone(zone_id)
+    if not z["mobs"]:
+        return {"name": "—", "hp": 1, "hp_max": 1, "damage": 0, "xp": 0, "gold": 0, "respawn_at": 0}
     t = random.choice(z["mobs"])
     return {**t, "hp": t["hp_max"], "respawn_at": 0}
 
-# ============ ДЕРЕВО ПАССИВОК ============
 PASSIVE_TREE = [
     {"id": "str1", "name": "Мощь", "stat": "str", "val": 5, "req_lvl": 1, "pos": [1, 0]},
     {"id": "str2", "name": "Ярость", "stat": "str", "val": 8, "req_lvl": 3, "pos": [2, 0]},
@@ -95,7 +95,7 @@ CHARACTERS = {}
 CURRENT = {"id": None}
 AUTO_CD = 1.2
 MOB_RESPAWN = 2.5
-MAX_CATCHUP_SECONDS = 30.0  # Защита от фриза: не симулируем часы оффлайна
+MAX_CATCHUP_SECONDS = 30.0
 
 def new_character(name, class_id):
     c = CLASSES[class_id]
@@ -324,4 +324,4 @@ FRONTEND_DIR = BASE_DIR / "frontend"
 if not FRONTEND_DIR.exists():
     FRONTEND_DIR = BASE_DIR
 
-app.mount("/", StaticFiles(directory=str(FRONTEND_DIR), html=True), name="static") 
+app.mount("/", StaticFiles(directory=str(FRONTEND_DIR), html=True), name="static")
