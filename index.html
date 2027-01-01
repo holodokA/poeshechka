@@ -819,7 +819,7 @@ function loadAll(){
   const pristineRoster=CHARS.length===3&&seeded.every(([id,name])=>{
     const c=CHARS.find(x=>x.id===id),st=c&&c.state;
     return !!c&&c.name===name&&!!st&&Number(st.lvl)===1&&Number(st.xp||0)===0&&st.zone==='twilight'&&
-      Number(st.kills||0)===0&&!(st.tree||[]).length&&!(st.inv||[]).length&&!(st.gemBag||[]).length&&
+      Number(st.kills||0)===0&&st.starterChoice!==false&&!(st.tree||[]).length&&!(st.inv||[]).length&&!(st.gemBag||[]).length&&
       !(st.flaskBag||[]).length&&Number(st.gold||0)===0&&
       Object.values(st.eq||{}).every(v=>!v)&&!st.super&&!Object.values(st.achievements||{}).length&&
       Object.values(st.quests||{}).every(q=>!q?.done);
@@ -1060,7 +1060,7 @@ function resetToTown(){
   // В Актах I–V опыт за смерть не снимается. Наказание здесь — потерянное время и возврат в город.
   ensureP();
   P.hp=maxHp();P.mana=maxMana();
-  P.buffSpd=0;P.buffArm=0;P.buffArmValue=.35;P.buffRes=0;P.buffResT=0;P.buffResElement=null;
+  P.buffSpd=0;P.buffArm=0;P.buffArmValue=.35;P.buffRes=0;P.buffResT=0;P.buffResElement=null;autoFlaskT=0;
   for(let i=0;i<FLASK_SLOT_COUNT;i++){if(flaskDef(i).k==='hp')S.flasks[i]=Math.round(flaskDef(i).max*.75);}
   enterZone(S.wp.watch?'watch':'twilight');
   saveCur(true);
@@ -1397,7 +1397,7 @@ function useFlask(i,automatic){
   else if(f.k==='arm'){P.buffArm=f.dur;P.buffArmValue=f.arm||.35;}
   else if(f.k==='res'){P.buffResT=f.dur;P.buffRes=f.res||.35;P.buffResElement=f.element||null;}
   S.flasks[i]--;sfx('flask');saveCur(true);
-  if(automatic)autoFlaskT=1.15;
+  if(f.k==='hp'||automatic)autoFlaskT=1.15;
   fx.push({x:P.x,y:P.y-16,t:.6,txt:f.short||f.n,c:f.c});
 }
 
