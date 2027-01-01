@@ -30,7 +30,7 @@ button.on{border-color:#e8c47a;background:linear-gradient(180deg,#5e401f,#3a2710
 #intro{position:fixed;inset:0;z-index:30;display:none;place-items:center;overflow:hidden;background:#050609;touch-action:manipulation}
 #intro canvas{width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges}
 #intro:after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 35%,rgba(0,0,0,.72) 100%);pointer-events:none}
-#intro .intro-title{position:absolute;left:8%;right:8%;bottom:16%;text-align:center;pointer-events:none;opacity:0;animation:introTitle 1.1s ease-out 13s forwards}
+#intro .intro-title{position:absolute;z-index:1;left:8%;right:8%;bottom:16%;text-align:center;pointer-events:none;opacity:0;animation:introTitle 1.1s ease-out 13s forwards}
 #intro .intro-title b{display:block;font:700 clamp(28px,7vw,58px) 'Pixelify Sans',serif;color:#e8d2a3;letter-spacing:2px;text-shadow:3px 4px 0 #200a09,0 0 24px #a43e2a}
 #intro .intro-title span{display:block;margin-top:8px;font:11px 'Inter',Arial,sans-serif;letter-spacing:3px;color:#b8a487}
 #introSkip{position:absolute;right:calc(14px + env(safe-area-inset-right));top:calc(14px + env(safe-area-inset-top));z-index:2;padding:8px 13px;background:rgba(8,7,7,.72);border:1px solid #78664b;color:#e5d0aa;font:700 10px 'Pixelify Sans',serif}
@@ -645,7 +645,7 @@ const MOBS={
   goatman_shaman:{n:'Шаман-козлоног',spr:'shaman',hp:112,dmg:14,xp:42,gold:15,tint:'#8f5db3',ranged:true,ai:'shaman',v:25},
   sea_witch:{n:'Морская ведьма',spr:'siren',hp:126,dmg:17,xp:44,gold:15,tint:'#518eaa',ranged:true,ai:'caster',element:'cold',v:27},
   siren_daughter:{n:'Дочь сирены',spr:'siren',hp:148,dmg:19,xp:52,gold:18,tint:'#72a9bd',ranged:true,ai:'caster',element:'cold',v:31},
-  necromancer:{n:'Некромант',spr:'shaman',hp:138,dmg:13,xp:49,gold:18,tint:'#8e75a6',ranged:true,ai:'healer',v:23}
+  necromancer:{n:'Некромант',spr:'shaman',hp:138,dmg:13,xp:49,gold:18,tint:'#8e75a6',ranged:true,ai:'healer',element:'lightning',v:23}
 };
 const ACT1=[
   {id:'twilight',x:30,y:330},{id:'watch',x:92,y:355},{id:'coast',x:158,y:326},
@@ -1377,7 +1377,7 @@ function useFlask(i,automatic){
   else if(f.k==='spd')P.buffSpd=f.dur;
   else if(f.k==='arm'){P.buffArm=f.dur;P.buffArmValue=f.arm||.35;}
   else if(f.k==='res'){P.buffResT=f.dur;P.buffRes=f.res||.35;P.buffResElement=f.element||null;}
-  S.flasks[i]--;sfx('flask');saveCur();
+  S.flasks[i]--;sfx('flask');saveCur(true);
   if(automatic)autoFlaskT=1.15;
   fx.push({x:P.x,y:P.y-16,t:.6,txt:f.short||f.n,c:f.c});
 }
