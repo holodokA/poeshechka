@@ -1745,13 +1745,36 @@ function drawOrb(cx,cy,r,ratio,col,col2){
   g.beginPath();g.arc(cx,cy,r,0,7);g.clip();
   g.fillStyle='#0a0708';g.fillRect(cx-r,cy-r,r*2,r*2);
   const grd=g.createLinearGradient(0,top,0,bottom);
-  grd.addColorStop(0,col2);grd.addColorStop(1,col);
-  g.fillStyle=grd;g.fillRect(cx-r,cy+r-h,r*2,h);
-  g.fillStyle='rgba(255,255,255,0.10)';g.fillRect(cx-r,cy+r-h,r*2,1.5);
+  grd.addColorStop(0,col2);grd.addColorStop(.42,col2);grd.addColorStop(1,col);
+  g.fillStyle=grd;
+  // Неровная поверхность жидкости вместо плоской прямой границы.
+  if(ratio>0){
+    const surface=cy+r-h,amp=Math.min(2.2,r*.09);
+    g.beginPath();g.moveTo(cx-r,surface);
+    for(let k=0;k<=12;k++){
+      const xx=cx-r+(r*2*k/12);
+      g.lineTo(xx,surface+Math.sin(k*.85+cx*.03)*amp);
+    }
+    g.lineTo(cx+r,cy+r);g.lineTo(cx-r,cy+r);g.closePath();g.fill();
+    g.strokeStyle='rgba(255,235,205,.34)';g.lineWidth=1;
+    g.beginPath();g.moveTo(cx-r*.72,surface+1);
+    g.quadraticCurveTo(cx,surface-amp*1.5,cx+r*.72,surface+1);g.stroke();
+  }
+  // Глубина стекла и блики по краям.
+  const glass=g.createRadialGradient(cx-r*.38,cy-r*.48,r*.08,cx,cy,r*1.12);
+  glass.addColorStop(0,'rgba(255,255,255,.22)');
+  glass.addColorStop(.42,'rgba(255,255,255,.035)');
+  glass.addColorStop(.78,'rgba(0,0,0,.06)');
+  glass.addColorStop(1,'rgba(0,0,0,.58)');
+  g.fillStyle=glass;g.fillRect(cx-r,cy-r,r*2,r*2);
+  g.fillStyle='rgba(255,255,255,.22)';
+  g.beginPath();g.ellipse(cx-r*.36,cy-r*.48,r*.20,r*.07,-.65,0,7);g.fill();
+  g.fillStyle='rgba(255,255,255,.12)';
+  g.beginPath();g.ellipse(cx-r*.48,cy-r*.18,r*.06,r*.16,-.25,0,7);g.fill();
   g.restore();
-  g.beginPath();g.arc(cx,cy,r,0,7);g.strokeStyle='#241b14';g.lineWidth=3;g.stroke();
-  g.beginPath();g.arc(cx,cy,r-1.5,0,7);g.strokeStyle='#8a6c3a';g.lineWidth=1;g.stroke();
-  g.beginPath();g.arc(cx,cy,r-3.5,Math.PI*1.08,Math.PI*1.88);g.strokeStyle='rgba(255,230,180,.42)';g.lineWidth=1.2;g.stroke();
+  g.beginPath();g.arc(cx,cy,r,0,7);g.strokeStyle='#17110d';g.lineWidth=4;g.stroke();
+  g.beginPath();g.arc(cx,cy,r-1.5,0,7);g.strokeStyle='#a27b42';g.lineWidth=1.5;g.stroke();
+  g.beginPath();g.arc(cx,cy,r-3.5,Math.PI*1.08,Math.PI*1.88);g.strokeStyle='rgba(255,230,180,.52)';g.lineWidth=1.2;g.stroke();
   g.beginPath();g.arc(cx,cy,r+1.5,0,7);g.strokeStyle='rgba(0,0,0,.75)';g.lineWidth=2;g.stroke();
   g.beginPath();g.arc(cx-r*.3,cy-r*.35,r*.55,0,7);g.fillStyle='rgba(255,255,255,0.06)';g.fill();
 }
@@ -1770,7 +1793,7 @@ function drawHUD(now){
   g.fillStyle='#000';g.fillText(Math.round(hpNow)+'/'+maxHp(),hc.x+1,hc.y+1);
   g.fillStyle='#ffe9d8';g.fillText(Math.round(hpNow)+'/'+maxHp(),hc.x,hc.y);
   g.fillStyle='#000';g.fillText(Math.round(mpNow)+'/'+maxMana(),mc.x+1,mc.y+1);
-  g.fillStyle='#d8e8ff';g.fillText(Math.round(P.mana)+'/'+maxMana(),mc.x,mc.y);
+  g.fillStyle='#d8e8ff';g.fillText(Math.round(mpNow)+'/'+maxMana(),mc.x,mc.y);
 
   // XP bar + level at top
   const xpNeed=needXp(S.lvl), xpR=clamp(S.xp/xpNeed,0,1);
