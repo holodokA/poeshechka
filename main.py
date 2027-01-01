@@ -329,6 +329,8 @@ async def sync_leaderboard(req: LeaderboardSyncReq):
             def safe_id(value):
                 value = str(value or "").strip().lower()
                 return value[:48] if value and value.replace("_", "").isalnum() else None
+            # This frontend has its own PoE-style gem/passive IDs; keep safe public identifiers
+            # even when the older server combat prototype does not know those IDs.
             skills = [sid for sid in (safe_id(v) for v in item.skills[:6]) if sid]
             passives = [pid for pid in (safe_id(v) for v in item.passives[:80]) if pid]
             equipment = [" ".join(str(v or "").split())[:100] for v in item.equipment[:6] if str(v or "").strip()]
