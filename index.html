@@ -596,7 +596,7 @@ function normState(st){
   st.hp=Number.isFinite(Number(st.hp))?Math.max(0,Number(st.hp)):0;
   st.mana=Number.isFinite(Number(st.mana))?Math.max(0,Number(st.mana)):0;
   st.super=st.super||null;
-  if(typeof st.starterChoice!=='boolean')st.starterChoice=false;
+  if(typeof st.starterChoice!=='boolean')st.starterChoice=!st.super&&['twilight','watch'].includes(st.zone)&&(!st.gems[2]||!st.gems[2].k);
   const cleanItem=it=>{
     if(!it||typeof it!=='object')return;
     if(!RAR[it.rarity])it.rarity='normal';
