@@ -466,7 +466,15 @@ const SPR={
     "....kkkkkk......","...khhhhhhk.....","..khsssssshk....","..ksskkkkssk....","..kssssssssk....",
     "...kssssssk.....","..kyyyyyyyyk....","..kyykkkkyyk....","..kyyyyyyyyk....","..kmmmmmmmmk....",
     "..kmmkcckmmk....","..kmmkcckmmk....","..kmmmmmmmmk....","..kgggggggggk...","..kggggggggggk..",
-    "..kggggggggggk..","..kkgggggggggk..","...kkkkkkkkkk...","................","................"])
+    "..kggggggggggk..","..kkgggggggggk..","...kkkkkkkkkk...","................","................"]),
+  hillock:mkSpr([
+    "......kkkkkk........",".....kccrrcck.......","....kccRRRRcck......","...kcckRRkRRkcck.....",
+    "..kccckkkkkkccck.....","..kcccccccccccck.....",".kcckkkkcckkkkcck....",
+    ".kcmkRRkkRRkcmk.......","..kkmmmmmmmmkk........","...kmmSSSSmmk.........",
+    "..kmmddddddmmk........",".kmmkddddddkmmk.......",".kmmkddddddkmmk.......",
+    "..kkkddddddkkk........","...kccdddddcck.........","...kccdddddcck.........",
+    "...kmmk..kmmk..........","...kmmk..kmmk..........","...kkk....kkk..........",
+    "....kkkkkkkk.........."])
 };
 
 /* ============ ДАННЫЕ ============ */
@@ -850,7 +858,7 @@ function spawnMob(kind,x,y,rare){
 }
 function spawnBoss(b,x,y){
   const k=1+(zoneDef.tier||0)*.4;
-  mobs.push({x,y,n:b.n,spr:'boss',k,hp:Math.round(b.hp*k),max:Math.round(b.hp*k),dmg:b.dmg*k,contactCd:.35,
+  mobs.push({x,y,n:b.n,spr:b.spr||(b.firstBoss?'hillock':'boss'),k,hp:Math.round(b.hp*k),max:Math.round(b.hp*k),dmg:b.dmg*k,contactCd:.35,
     xp:Math.round(b.hp*.8),gold:120,boss:true,firstBoss:!!b.firstBoss,r:18,v:32,cd:2,aggro:false,pack:0,flash:0,atk:0,ph:0,slam:0});
 }
 function genWorld(z){
@@ -1095,14 +1103,14 @@ function dropLoot(m){
   if(m.elite && !S.super){
     S.super={k:'super_ash',lv:1};
     spawnDrop(m.x,m.y,'unique','super','super_ash');
-    say('ПЕПЕЛЬНЫЙ РАЗЛОМ! Двойной тап — активация');
+    say('ПЕПЕЛЬНЫЙ РАЗЛОМ · ШЕСТОЙ СЛОТ ИЛИ Q');
     saveCur(true);
     return;
   }
   if(m.boss){
     if(m.firstBoss&&!S.super){
       S.super={k:'super_ash',lv:1};
-      say('ПЕПЕЛЬНЫЙ РАЗЛОМ ОТКРЫТ! ДВОЙНОЙ ТАП ПО ЭКРАНУ');
+      say('ПЕПЕЛЬНЫЙ РАЗЛОМ ОТКРЫТ · ШЕСТОЙ СЛОТ ИЛИ Q');
       sfx('levelup');
       fx.push({x:m.x,y:m.y-18,t:1.1,txt:'СУПЕРСПОСОБНОСТЬ',c:'#ff8a35'});
       saveCur(true);
@@ -1655,6 +1663,19 @@ function draw(){
     sea.addColorStop(.48,S.zone==='watch'?'#202a2d':'#172a30');
     sea.addColorStop(1,'#080e13');
     g.fillStyle=sea;g.fillRect(0,0,VW,VH);
+    // Лунная дорожка и холодный силуэт берега на Сумрачном взморье.
+    if(S.zone==='twilight'){
+      const moon=g.createRadialGradient(VW*.78,VH*.19,2,VW*.78,VH*.19,Math.min(VW,VH)*.34);
+      moon.addColorStop(0,'rgba(169,194,201,.17)');moon.addColorStop(1,'rgba(169,194,201,0)');
+      g.fillStyle=moon;g.fillRect(0,0,VW,VH*.7);
+      g.fillStyle='rgba(4,8,13,.4)';g.beginPath();g.moveTo(0,VH*.25);
+      g.lineTo(VW*.10,VH*.18);g.lineTo(VW*.18,VH*.23);g.lineTo(VW*.27,VH*.16);g.lineTo(VW*.39,VH*.27);g.lineTo(VW*.52,VH*.20);g.lineTo(VW*.66,VH*.27);g.lineTo(VW*.8,VH*.17);g.lineTo(VW,VH*.23);g.lineTo(VW,VH*.48);g.lineTo(0,VH*.48);g.closePath();g.fill();
+    }else{
+      const camp=g.createRadialGradient(VW*.52,VH*.52,4,VW*.52,VH*.52,Math.max(VW,VH)*.55);
+      camp.addColorStop(0,'rgba(166,112,59,.13)');camp.addColorStop(1,'rgba(166,112,59,0)');
+      g.fillStyle=camp;g.fillRect(0,0,VW,VH);
+      for(let n=0;n<3;n++){const x=VW*(.22+n*.28),y=VH*(.35+(n%2)*.12);g.fillStyle='rgba(255,157,72,.08)';g.beginPath();g.arc(x,y,16+Math.sin(now*2+n)*3,0,Math.PI*2);g.fill();}
+    }
     g.save();g.globalAlpha=S.zone==='watch'?.14:.24;g.lineWidth=1;
     for(let n=0;n<18;n++){
       const yy=((n*31+now*7)%(VH+20))-10;
@@ -1674,9 +1695,27 @@ function draw(){
     if(x<-40||x>VW+40||y<-30||y>VH+30)continue;
     vis.push([i,j,x,y]);
     g.drawImage(tiles[Math.floor(hash(i,j)*6)],x-16,y-8);
+    if((S.zone==='twilight'||S.zone==='coast')&&hash(i*7+3,j*11+5)>.91){
+      g.fillStyle='rgba(174,199,196,.24)';g.fillRect(x-5+Math.floor(hash(i,j)*10),y-2,2,1);
+    }
+    if(S.zone==='watch'&&hash(i*13+1,j*17+2)>.94){
+      g.fillStyle='rgba(184,139,83,.19)';g.fillRect(x-3,y+1,2,1);
+    }
   }
 
   if(S.zone==='twilight'){
+    // Низкий туман вдоль воды, ледяная пена и солёные брызги.
+    const fog=g.createLinearGradient(0,VH*.24,0,VH*.88);
+    fog.addColorStop(0,'rgba(87,112,121,0)');fog.addColorStop(.52,'rgba(105,135,143,.10)');fog.addColorStop(1,'rgba(18,34,41,.19)');
+    g.fillStyle=fog;g.fillRect(0,VH*.2,VW,VH*.72);
+    g.save();g.globalCompositeOperation='lighter';g.globalAlpha=.26;
+    for(let n=0;n<13;n++){
+      const y=VH*.42+n*VH*.039+Math.sin(now*.5+n)*4;
+      const x=((n*83-now*(8+n%3*3))%(VW+50)+VW+50)%(VW+50)-25;
+      g.strokeStyle=n%3?'#7b9da7':'#d0d5ca';g.lineWidth=n%4===0?2:1;
+      g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+18,y-3,x+43,y+1);g.stroke();
+    }
+    g.restore();
     const mist=g.createLinearGradient(0,0,0,VH*.72);
     mist.addColorStop(0,'rgba(62,91,103,.13)');
     mist.addColorStop(.55,'rgba(77,99,105,.035)');
@@ -1688,6 +1727,18 @@ function draw(){
       g.beginPath();g.moveTo(-8,yy);
       g.quadraticCurveTo(VW*.35,yy-5+Math.sin(now+n)*2,VW*.68,yy+2);
       g.quadraticCurveTo(VW*.84,yy+5,VW+8,yy-2);g.stroke();
+    }
+    g.restore();
+  }else if(S.zone==='watch'){
+    // Над кострами поднимаются клубы дыма; в воздухе дрожат тёплые искры.
+    g.save();g.globalCompositeOperation='lighter';
+    for(let n=0;n<7;n++){
+      const x=VW*.2+n*VW*.1,y=VH*.28+Math.sin(now*.45+n)*7;
+      g.globalAlpha=.055;g.fillStyle='#b9a184';g.beginPath();g.ellipse(x,y,14+n%3*5,5,0,0,Math.PI*2);g.fill();
+    }
+    for(let n=0;n<16;n++){
+      const x=(n*59+Math.sin(now*1.7+n)*11)%VW,y=(VH*.25+(n*31)%Math.max(1,VH*.62)-now*(4+n%3*2)%VH);
+      g.globalAlpha=.16+(n%4)*.035;g.fillStyle=n%3?'#c28a4b':'#f0c77b';g.fillRect(x,y,2,3);
     }
     g.restore();
   }
