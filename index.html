@@ -1689,7 +1689,7 @@ function drawHUD(now){
 
   // XP bar + level at top
   const xpNeed=needXp(S.lvl), xpR=clamp(S.xp/xpNeed,0,1);
-  const bx=6, by=52, bw=VW-12, bh=9;
+  const bx=6, by=32, bw=VW-12, bh=9;
   g.fillStyle='rgba(0,0,0,0.6)';g.fillRect(bx,by,bw,bh);
   g.fillStyle='#5a3d1a';g.fillRect(bx+1,by+1,bw-2,bh-2);
   g.fillStyle='#e8c47a';g.fillRect(bx+1,by+1,(bw-2)*xpR,bh-2);
