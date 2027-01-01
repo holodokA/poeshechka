@@ -544,13 +544,13 @@ const ZONES={
   tidal:{n:'Прибрежный остров',theme:'coast',tier:2,wp:true,steps:42,mobs:['crab','drowned','sand_spitter'],boss:{n:'Хейлрейк, Отморозок',hp:390,dmg:16},nextZone:'coast'},
   fetid:{n:'Смрадная заводь',theme:'mud',tier:3,wp:true,steps:42,mobs:['zombie','necromancer','goatman'],boss:null,nextZone:'mud'},
   submerged:{n:'Сырой проход',theme:'coast',tier:3,wp:true,steps:50,mobs:['deep','crab','siren_daughter'],boss:null},
-  flooded:{n:'Залитые глубины',theme:'cavern',tier:4,wp:true,steps:44,mobs:['deep','crab','sea_witch'],boss:{n:'Древний обитатель глубин',hp:680,dmg:21}},
+  flooded:{n:'Залитые глубины',theme:'cavern',tier:4,wp:true,steps:44,mobs:['deep','crab','sea_witch'],boss:{n:'Обитатель глубин',hp:680,dmg:21},nextZone:'submerged'},
   ledge:{n:'Утёс',theme:'ledge',tier:4,wp:true,steps:52,mobs:['goatman','goatman_shaman','archer'],boss:null},
   climb:{n:'Подъём',theme:'climb',tier:5,wp:true,steps:50,mobs:['burning','rhoa','archer'],boss:null},
   prison:{n:'Нижняя тюрьма',theme:'prison',tier:6,wp:true,steps:54,mobs:['skeleton','archer','necromancer','goatman_shaman'],boss:{n:'Брутус, Смотритель',hp:1050,dmg:27}},
   gate:{n:'Врата заключённых',theme:'ledge',tier:7,wp:true,steps:44,mobs:['burning','goatman','skeleton'],boss:null},
   graveyard:{n:'Кладбище кораблей',theme:'coast',tier:8,wp:true,steps:52,mobs:['drowned','skeleton','siren_daughter'],boss:{n:'Капитан Фейргрейвс',hp:1150,dmg:28}},
-  graveyard_cave:{n:'Пещера кладбища кораблей',theme:'cavern',tier:8,wp:true,steps:42,mobs:['deep','skeleton','sea_witch'],boss:null},
+  graveyard_cave:{n:'Пещера кладбища кораблей',theme:'cavern',tier:8,wp:true,steps:42,mobs:['deep','skeleton','sea_witch'],boss:null,nextZone:'graveyard'},
   wrath:{n:'Пещера Злобы',theme:'cavern',tier:9,wp:true,steps:48,mobs:['deep','sea_witch','siren_daughter'],boss:null},
   cavern:{n:'Пещера Гнева',theme:'cavern',tier:10,wp:false,steps:58,mobs:['deep','crab','sea_witch'],boss:{n:'Мервейл, Сирена',hp:1650,dmg:33}}
 };
@@ -591,11 +591,11 @@ const ACT1=[
 ];
 const ACT1_LINKS=[
   ['twilight','watch'],['watch','coast'],['coast','mud'],['mud','submerged'],
-  ['submerged','flooded'],['flooded','ledge'],['ledge','climb'],['climb','prison'],
-  ['prison','gate'],['gate','graveyard'],['graveyard','graveyard_cave'],
-  ['graveyard_cave','wrath'],['wrath','cavern'],['coast','tidal'],['mud','fetid']
+  ['submerged','ledge'],['ledge','climb'],['climb','prison'],['prison','gate'],
+  ['gate','graveyard'],['graveyard','wrath'],['wrath','cavern'],
+  ['submerged','flooded'],['graveyard','graveyard_cave'],['coast','tidal'],['mud','fetid']
 ];
-const ZONE_ORDER=['twilight','watch','coast','mud','submerged','flooded','ledge','climb','prison','gate','graveyard','graveyard_cave','wrath','cavern'];
+const ZONE_ORDER=['twilight','watch','coast','mud','submerged','ledge','climb','prison','gate','graveyard','wrath','cavern'];
 
 /* ---- Дерево пассивок ---- */
 const BRANCHES=[
@@ -2799,7 +2799,7 @@ function renderMap(){
   for(const n of ACT1){
     const z=ZONES[n.id];
     const isCur=S.zone===n.id;
-    const unlocked=z.town||S.wp[n.id]||n.id==='twilight'||(n.id==='tidal'&&S.wp.coast)||(n.id==='fetid'&&S.wp.mud);
+    const unlocked=z.town||S.wp[n.id]||n.id==='twilight'||(n.id==='tidal'&&S.wp.coast)||(n.id==='fetid'&&S.wp.mud)||(n.id==='flooded'&&S.wp.submerged)||(n.id==='graveyard_cave'&&S.wp.graveyard);
     const col=unlocked?(isCur?'#ffe04d':'#8a6c3a'):'#3a2a1a';
     svg+=`<circle cx="${n.x}" cy="${n.y}" r="${isCur?14:10}" fill="${unlocked?col+'55':'#1a120e'}" stroke="${col}" stroke-width="${isCur?3:2}"
       style="cursor:${unlocked?'pointer':'default'}" onclick="${unlocked?`goZone('${n.id}')`:''}"/>`;
@@ -2831,7 +2831,7 @@ function renderMap(){
 function goZone(id){
   if(!ZONES[id])return;
   const z=ZONES[id];
-  const sideOpen=(id==='tidal'&&S.wp.coast)||(id==='fetid'&&S.wp.mud);
+  const sideOpen=(id==='tidal'&&S.wp.coast)||(id==='fetid'&&S.wp.mud)||(id==='flooded'&&S.wp.submerged)||(id==='graveyard_cave'&&S.wp.graveyard);
   if(!z.town && !S.wp[id] && id!=='twilight'&&!sideOpen){
     sfx('deny');
     say('Сначала пройди эту зону');
