@@ -1317,7 +1317,7 @@ function update(dt){
 
   // Торговец открывается только после явного нажатия на прилавок.
   if(pendingShopTarget&&!shopOpen&&Math.hypot(P.x-pendingShopTarget.x,P.y-pendingShopTarget.y)<62){
-    pendingShopTarget=null;openShop();
+    pendingShopTarget=null;tapMove=null;openShop();
   }
 
   // Враги: разные архетипы требуют разного ответа игрока.
@@ -2026,7 +2026,7 @@ function drawHUD(now){
     g.fillStyle='#ffe9d8';g.fillText(have,fl.x+fl.w/2,fl.y+fl.h+7);
   }
 
-  if(skillTipSlot>=0&&performance.now()<skillTipUntil){const gm=skillTipSlot===5?(S.super?{k:'super_ash',lv:S.super.lv||1}:null):S.gems[skillTipSlot];if(gm&&gm.k){const G=GEMS[gm.k],tw=Math.min(204,VW-24),th=43,tx=VW/2-tw/2,ty=VH-ORB_R*2-58;g.fillStyle='rgba(7,7,7,.94)';g.fillRect(tx,ty,tw,th);g.strokeStyle=G.c;g.lineWidth=1.2;g.strokeRect(tx+.5,ty+.5,tw-1,th-1);g.font='700 9px "Inter",Arial,sans-serif';g.textAlign='left';g.textBaseline='top';g.fillStyle=G.c;g.fillText(G.n+' · ур. '+(gm.lv||1),tx+7,ty+5);g.font='8px "Inter",Arial,sans-serif';g.fillStyle='#e4dac7';g.fillText(gemDescription(gm.k),tx+7,ty+19,tw-14);g.fillStyle='#9e9078';g.fillText('МАНА '+G.mana+' · КД '+G.cd.toFixed(1)+' c',tx+7,ty+31,tw-14);}}
+  if(skillTipSlot>=0&&performance.now()<skillTipUntil){const gm=skillTipSlot===5?(S.super?{k:'super_ash',lv:S.super.lv||1}:null):S.gems[skillTipSlot];if(gm&&gm.k){const G=GEMS[gm.k],tw=Math.min(204,VW-24),th=43,tx=VW/2-tw/2,ty=VH-ORB_R*2-58;g.fillStyle='rgba(7,7,7,.94)';g.fillRect(tx,ty,tw,th);g.strokeStyle=G.c;g.lineWidth=1.2;g.strokeRect(tx+.5,ty+.5,tw-1,th-1);g.font='700 9px "Inter",Arial,sans-serif';g.textAlign='left';g.textBaseline='top';g.fillStyle=G.c;g.fillText(G.n+' · ур. '+(gm.lv||1),tx+7,ty+5);g.font='8px "Inter",Arial,sans-serif';g.fillStyle='#e4dac7';g.fillText(gemDescription(gm.k),tx+7,ty+19,tw-14);g.fillStyle='#9e9078';const left=skillTipSlot===5?superCd:gcd[skillTipSlot];g.fillText('МАНА '+G.mana+' · '+(left>0?'ОСТАЛОСЬ КД '+left.toFixed(1)+' c':'КД '+G.cd.toFixed(1)+' c'),tx+7,ty+31,tw-14);}}
   // Message
   if(msgT>0){
     g.font='700 11px "Inter",Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';
@@ -2210,7 +2210,7 @@ function renderSettings(){const m=AU.musicVolume,fx=AU.sfxVolume;let h=`<div cla
   <p>Настройки сохраняются в этом браузере и применяются сразу.</p><h2>Управление</h2><div class="cur-grid"><div class="cur-card">WASD / стрелки — движение</div><div class="cur-card">Клик по земле — идти к точке</div><div class="cur-card">Пробел — рывок</div><div class="cur-card">E — поговорить с жителем рядом</div></div></div>`; $('panel').innerHTML=h;$('panel').style.display='block';panelOpen='settings';}
 try{const mv=Number(localStorage.getItem('ashen_music_volume')),sv=Number(localStorage.getItem('ashen_sfx_volume'));if(Number.isFinite(mv)&&localStorage.getItem('ashen_music_volume')!==null)AU.setMusicVolume(clamp(mv,0,1));if(Number.isFinite(sv)&&localStorage.getItem('ashen_sfx_volume')!==null)AU.setSfxVolume(clamp(sv,0,1));}catch(e){}
 function closePanel(){
-  if(panelOpen==='shop'){shopOpen=false;shopBlocked=false;pendingShopTarget=null;}
+  if(panelOpen==='shop'){shopOpen=false;shopBlocked=false;pendingShopTarget=null;tapMove=null;}
   panelOpen=null;
   paused=false;
   $('panel').style.display='none';
@@ -2711,7 +2711,7 @@ function openShop(){
   renderShop();
 }
 function closeShop(){
-  shopOpen=false;shopBlocked=false;pendingShopTarget=null;
+  shopOpen=false;shopBlocked=false;pendingShopTarget=null;tapMove=null;
   paused=false;
   if(panelOpen==='shop'){ panelOpen=null; $('panel').style.display='none'; }
 }
@@ -2837,7 +2837,7 @@ cv.addEventListener('pointerdown',e=>{
       .find(v=>Math.hypot(x-v.x,y-v.y)<17);
     if(vendor){
       lastWorldTap=0;joy=null;tapMove={x:vendor.p.x,y:vendor.p.y};pendingShopTarget={x:vendor.p.x,y:vendor.p.y};
-      if(Math.hypot(P.x-vendor.p.x,P.y-vendor.p.y)<62){pendingShopTarget=null;openShop();}
+      if(Math.hypot(P.x-vendor.p.x,P.y-vendor.p.y)<62){pendingShopTarget=null;tapMove=null;openShop();}
       else say('Подойди к прилавку, чтобы торговать');
       return;
     }
@@ -2897,6 +2897,7 @@ function loop(t){
 
 /* ============ СТАРТ ============ */
 loadAll();
+saveAll(true);
 scheduleLeaderboardSync();
 resize();
 $('panel').style.display='block';
