@@ -689,7 +689,7 @@ function spawnMob(kind,x,y,rare){
   const hp=Math.round(t.hp*k*(rare?2.6:1));
   mobs.push({x,y,kind,n:t.n,spr:t.spr,tint:t.tint,hp,max:hp,k,dmg:t.dmg*k*(rare?1.5:1),
     xp:Math.round(t.xp*(rare?2.4:1)),gold:t.gold,rare:!!rare,ranged:!!t.ranged,r:8,
-    v:34+Math.random()*14,cd:rr(.6,1.6),aggro:false,pack:0,flash:0,atk:0,ph:Math.random()*6});
+    v:34+Math.random()*14,cd:rr(.6,1.6),contactCd:rr(.2,.6),aggro:false,pack:0,flash:0,atk:0,ph:Math.random()*6});
 }
 function spawnBoss(b,x,y){
   const k=1+(zoneDef.tier||0)*.4;
