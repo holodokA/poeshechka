@@ -146,7 +146,7 @@ def new_character(name, class_id):
         "hotbar": list(c["start_gems"]) + [None] * (4 - len(c["start_gems"])),
         "gem_cds": {}, "auto_last": 0,
         "mob": spawn_mob("coast"),
-        "last_tick": time.time(), "created_at": time.time(),
+        "last_tick": time.time(), "dead_until": 0, "created_at": time.time(),
     }
     CHARACTERS[cid] = ch
     return ch
@@ -176,6 +176,14 @@ def level_up(p):
         p["mana"] = p["mana_max"]
 
 def run_ticks(p, now):
+    # Death is a real state; the player stays down until the respawn timer ends.
+    dead_until = float(p.get("dead_until", 0) or 0)
+    if dead_until and now < dead_until:
+        p["last_tick"] = now
+        return
+    if dead_until:
+        p["hp"] = max(1, int(p["hp_max"] * 0.5))
+        p["dead_until"] = 0
     mob = p.get("mob")
     last = p["last_tick"]
     elapsed = min(max(0.0, now - last), MAX_CATCHUP_SECONDS)
@@ -188,6 +196,11 @@ def run_ticks(p, now):
         return
     for _ in range(steps):
         t += 0.25
+        if p.get("dead_until", 0):
+            if t < p["dead_until"]:
+                continue
+            p["hp"] = max(1, int(p["hp_max"] * 0.5))
+            p["dead_until"] = 0
         p["mana"] = min(p["mana_max"], p["mana"] + 2.5 * 0.25)
         if mob["hp"] <= 0 and t >= mob["respawn_at"]:
             mob["hp"] = mob["hp_max"]
@@ -220,7 +233,9 @@ def run_ticks(p, now):
                     mob["hp"] = 0
                     mob["respawn_at"] = t + MOB_RESPAWN
         if p["hp"] <= 0:
-            p["hp"] = p["hp_max"]
+            p["hp"] = 0
+            p["dead_until"] = t + 5.0
+            break
     p["last_tick"] = now
 
 def public_char(c):
@@ -229,7 +244,7 @@ def public_char(c):
         "class_id": c["class_id"], "class_name": c["class_name"],
         "title": c["title"], "color": c["color"],
         "level": c["level"], "xp": c["xp"], "xp_next": c["xp_next"], "gold": c["gold"],
-        "hp": c["hp"], "hp_max": c["hp_max"],
+        "hp": c["hp"], "hp_max": c["hp_max"], "is_dead": bool(c.get("dead_until", 0)),
         "mana": c["mana"], "mana_max": c["mana_max"],
         "str": c["str"], "agi": c["agi"], "int": c["int"], "vit": c["vit"],
         "passive_points": c["passive_points"], "passives": c["passives"],
