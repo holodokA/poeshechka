@@ -640,7 +640,7 @@ const T=32;
 const iso=(x,y)=>[(x-y)*.5,(x+y)*.25];
 let P=null,mobs=[],drops=[],shots=[],fx=[],pt=[],decals=[],dead=[],props=[],chests=[],vendors=[],map=new Set(),goal=null;
 let camX=0,camY=0,shake=0,uid=1,zoneDef=ZONES.twilight;
-let joy=null,keys={},msg='',msgT=0,paused=true,selectedCur=null,selectedGemSlot=-1,pendingNode=null;
+let joy=null,keys={},msg='',msgT=0,paused=true,selectedCur=null,selectedGemSlot=-1,pendingNode=null,deathT=0;
 let gcd=[0,0,0,0,0],dashCd=0,autoFlaskT=0,lastDropT=0,superCd=0,lastWorldTap=0;
 let B={dmg:0,hp:0,mana:0,crit:0,cdr:0,spd:0,leech:0,aoe:0,armor:0,flat:0};
 
@@ -1136,6 +1136,11 @@ function checkQuest(type,target){
 
 /* ============ ОБНОВЛЕНИЕ ============ */
 function update(dt){
+  if(deathT>0){
+    deathT=Math.max(0,deathT-dt);
+    if(deathT===0)resetToTown();
+    return;
+  }
   if(paused||!S||!P)return;
   B=bonuses();
   const mx=maxHp(),mm=maxMana();
@@ -1286,10 +1291,14 @@ function update(dt){
     if(nxt){ say('Переход: '+ZONES[nxt].n); enterZone(nxt); }
   }
 
-  if(P.hp<=0){
+  if(P.hp<=0&&deathT<=0){
+    P.hp=0;
+    deathT=1.35;
+    keys={};joy=null;
     sfx('death');
     say('ВЫ ПОГИБЛИ — потеряно 10% текущего опыта. Возвращение в Заставу…');
-    resetToTown();
+    S.xp=Math.floor(Math.max(0,Number(S.xp)||0)*.9);
+    saveCur(true);
   }
 }
 
@@ -1688,6 +1697,13 @@ function draw(){
   }
 
   drawHUD(now);
+  if(deathT>0){
+    g.fillStyle='rgba(12,0,2,.62)';g.fillRect(0,0,VW,VH);
+    g.textAlign='center';g.textBaseline='middle';
+    g.font='700 25px "Inter",Arial,sans-serif';g.fillStyle='#160507';g.fillText('ВЫ ПОГИБЛИ',VW/2+2,VH/2-5);
+    g.fillStyle='#d94b4b';g.fillText('ВЫ ПОГИБЛИ',VW/2,VH/2-7);
+    g.font='12px "Inter",Arial,sans-serif';g.fillStyle='#e7d6c7';g.fillText('Возвращение в Заставу…',VW/2,VH/2+20);
+  }
 }
 
 /* ============ HUD ============ */
