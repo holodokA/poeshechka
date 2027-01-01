@@ -476,7 +476,7 @@ const CUR={
 
 /* ---- Зоны Акта I ---- */
 const ZONES={
-  twilight:{n:'Сумрачное взморье',theme:'strand',tier:0,wp:false,steps:42,mobs:['drowned','crab'],boss:{n:'Хиллок',hp:430,dmg:14,firstBoss:true}},
+  twilight:{n:'Сумрачное взморье',theme:'strand',tier:0,wp:false,steps:42,mobs:['drowned','crab'],boss:{n:'Хиллок',hp:430,dmg:5,firstBoss:true}},
   watch:{n:'Застава Львиного глаза',theme:'town',tier:0,town:true,wp:true,steps:22,mobs:[],boss:null},
   coast:{n:'Побережье',theme:'coast',tier:1,wp:true,steps:46,mobs:['drowned','crab','archer'],boss:null},
   tidal:{n:'Прибрежный остров',theme:'coast',tier:2,wp:true,steps:42,mobs:['crab','drowned'],boss:{n:'Отморозок',hp:390,dmg:16}},
@@ -887,24 +887,27 @@ function dropLoot(m){
       fx.push({x:m.x,y:m.y-18,t:1.1,txt:'СУПЕРСПОСОБНОСТЬ',c:'#ff8a35'});
       saveCur(true);
     }
+    // Босс даёт заметную награду, но не заваливает экран добычей.
     spawnDrop(m.x,m.y,'unique','equip');
-    spawnDrop(m.x+8,m.y,'rare','equip');
-    spawnDrop(m.x-8,m.y,'rare','cur','div');
-    spawnDrop(m.x,m.y+8,'rare','equip');
-    spawnDrop(m.x+6,m.y-8,'magic','gem');
+    if((zoneDef.tier||0)>=3)spawnDrop(m.x+8,m.y,'rare','equip');
+    if((zoneDef.tier||0)>=5)spawnDrop(m.x+6,m.y-8,'magic','gem');
     return;
   }
   if(m.rare){
-    spawnDrop(m.x,m.y,Math.random()<.4?'rare':'magic');
-    if(Math.random()<.55)spawnDrop(m.x+6,m.y-4,'magic');
+    spawnDrop(m.x,m.y,Math.random()<.22?'rare':'magic');
+    if(Math.random()<.16)spawnDrop(m.x+6,m.y-4,'magic');
     return;
   }
-  const r=Math.random();
-  if(r<.44)spawnDrop(m.x,m.y,'normal');
-  if(r<.16)spawnDrop(m.x+5,m.y,'magic');
-  if(r<.045)spawnDrop(m.x-5,m.y,'rare');
-  if(Math.random()<.18)spawnDrop(m.x,m.y+5,'rare','cur');
-  if(Math.random()<.02)spawnDrop(m.x,m.y-5,'unique','sup');
+  // На ранних актах добыча редкая: вещи не должны сыпаться с каждого моба.
+  const tier=Math.max(0,zoneDef.tier||0);
+  const normalChance=Math.min(.20,.08+tier*.012);
+  const magicChance=Math.min(.075,.018+tier*.006);
+  const rareChance=Math.min(.025,.004+tier*.002);
+  if(Math.random()<normalChance)spawnDrop(m.x,m.y,'normal');
+  if(Math.random()<magicChance)spawnDrop(m.x+5,m.y,'magic');
+  if(Math.random()<rareChance)spawnDrop(m.x-5,m.y,'rare');
+  if(Math.random()<Math.min(.07,.015+tier*.005))spawnDrop(m.x,m.y+5,'rare','cur');
+  if(Math.random()<.002+tier*.0008)spawnDrop(m.x,m.y-5,'unique','sup');
 }
 
 /* ============ БОЙ ============ */
@@ -1235,7 +1238,7 @@ function update(dt){
     }
     if(m.cd<=0&&m.boss){
       m.cd=3.2;m.atk=.5;
-      fx.push({x:P.x,y:P.y,r:50,t:1.05,warn:14*m.k,c:'#e03030'});
+      fx.push({x:P.x,y:P.y,r:50,t:1.05,warn:(m.firstBoss?5:14)*m.k,c:'#e03030'});
     }
   }
 
@@ -1278,7 +1281,7 @@ function update(dt){
 
   if(P.hp<=0){
     sfx('death');
-    say('Вы пали. Потеряно 10% опыта');
+    say('ВЫ ПОГИБЛИ — потеряно 10% текущего опыта. Возвращение в Заставу…');
     resetToTown();
   }
 }
