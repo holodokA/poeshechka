@@ -156,6 +156,11 @@ const AU=(()=>{
   function unlock(){if(!ensure())return;if(ctx.state==='suspended')ctx.resume().catch(()=>{});if(on&&!timer)startMusic();}
   addEventListener('pointerdown',unlock,{passive:true});
   addEventListener('keydown',unlock,{passive:true});
+  document.addEventListener('visibilitychange',()=>{
+    if(!document.hidden&&ctx&&ctx.state==='suspended'){
+      ctx.resume().then(()=>{if(on&&!timer)startMusic();}).catch(()=>{});
+    }
+  });
   function route(gn,o){
     const bus=o.bus||sbus;gn.connect(bus);
     if(o.rev)gn.connect(bus===mbus?mrev:srev);
@@ -519,7 +524,7 @@ const TREE_REQ={};TREE.forEach(n=>{TREE_REQ[n.id]=n.i>1?n.b+(n.i-1):null;});
 
 /* ---- Задания ---- */
 const QUESTS=[
-  {id:'q0',n:'Последний прилив',d:'Одолеть Гниющего Адмирала на Сумеречном берегу',type:'boss',target:'twilight',rw:{xp:180,pts:1,cur:'alch'}},
+  {id:'q0',n:'Последний прилив',d:'Одолеть Хиллока на Сумрачном взморье',type:'boss',target:'twilight',rw:{xp:180,pts:1,cur:'alch'}},
   {id:'q1',n:'Враг у ворот',d:'Добраться до Логова льва',type:'enter',target:'watch',rw:{xp:120,pts:1}},
   {id:'q2',n:'Утопленник',d:'Убить Утопленного Владыку на Побережье',type:'boss',target:'coast',rw:{xp:260,pts:1,cur:'alch'}},
   {id:'q3',n:'Великий Белый Зверь',d:'Убить зверя на Илистых отмелях',type:'boss',target:'mud',rw:{xp:420,pts:1}},
@@ -1713,7 +1718,7 @@ function drawHUD(now){
     if(gem&&gem.k){
       const G=GEMS[gem.k];
       g.fillStyle=G.c+'33';g.fillRect(sk.x+1,sk.y+1,sk.w-2,sk.h-2);
-      g.font='14px monospace';g.textAlign='center';g.textBaseline='middle';
+      g.font='17px monospace';g.textAlign='center';g.textBaseline='middle';
       g.fillStyle=G.c;
       g.fillText(G.ico,sk.x+sk.w/2,sk.y+sk.h/2+1);
       g.font='700 7px "Inter",Arial,sans-serif';g.fillStyle='#fff';
