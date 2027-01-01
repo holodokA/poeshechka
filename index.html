@@ -740,6 +740,10 @@ function genWorld(z){
   if(z.town){
     chests.push({x:sx+40,y:sy-40,open:false});
     vendors.push({x:sx-40,y:sy-40});
+    // Живые жители Заставы: стоят рядом с костром и дают контекст к заданиям Акта I.
+    props.push({x:sx+18,y:sy-72,npc:'tarkleigh'});
+    props.push({x:sx+82,y:sy-12,npc:'nessa'});
+    props.push({x:sx-78,y:sy+18,npc:'bestel'});
   }
   // Береговые обломки, водоросли и кости — декор первой локации Акта I.
   if(z.id==='twilight'){
@@ -1483,6 +1487,20 @@ function draw(){
       if(P.dash>0){g.globalAlpha=.35;drawHumanoid(x+5,y,SPR.ranger,P.face<0,0);g.globalAlpha=1;}
       continue;
     }
+    if(m.npc){
+      oval(x,y,10,5,'rgba(0,0,0,0.6)');
+      g.drawImage(SPR.vendor,x-8,y-18);
+      const near=Math.hypot(P.x-m.x,P.y-m.y)<58;
+      if(near){
+        const names={tarkleigh:'ТАРКЛИ',nessa:'НЕССА',bestel:'БЕСТЕЛЬ'};
+        g.font='700 8px "Inter",Arial,sans-serif';g.textAlign='center';
+        g.fillStyle='#000';g.fillText(names[m.npc]||'ЖИТЕЛЬ',x+1,y-27);
+        g.fillStyle=m.npc==='nessa'?'#8fd7e5':m.npc==='bestel'?'#d9b47b':'#e6c27b';
+        g.fillText(names[m.npc]||'ЖИТЕЛЬ',x,y-28);
+        g.font='700 7px "Inter",Arial,sans-serif';g.fillStyle='#fff0c8';g.fillText('E · ПОГОВОРИТЬ',x,y-37);
+      }
+      continue;
+    }
     if(m._vendor){
       oval(x,y,10,5,'rgba(0,0,0,0.6)');
       g.drawImage(SPR.vendor,x-8,y-18);
@@ -1830,6 +1848,49 @@ function openPanel(name){
   else if(name==='tree') renderTree();
   else if(name==='map') renderMap();
 }
+const TOWN_NPCS={
+  tarkleigh:{name:'Таркли',role:'Старый солдат',color:'#e6c27b',
+    lines:'Я видел, как ты выбрался на берег. Здесь каждый выживший на счету. За стенами Заставы полно тварей — если хочешь помочь, начни с побережья и тюрьмы.'},
+  nessa:{name:'Несса',role:'Целительница',color:'#8fd7e5',
+    lines:'Море забрало почти всё. Но пока мы держимся вместе, у нас есть шанс. Не доверяй тишине у воды — там шевелится то, что давно должно было умереть.'},
+  bestel:{name:'Бестель',role:'Моряк и рассказчик',color:'#d9b47b',
+    lines:'Я сочинил бы балладу о твоём прибытии, да сначала нужно пережить эту ночь. У меня найдётся история о кораблекрушении и капитане, который не пожелал покоиться с миром.'}
+};
+const NPC_QUESTS={tarkleigh:['q0','q1','q4','q5'],nessa:['q2','q3','q7'],bestel:['q6']};
+function interactTownNpc(id){
+  if(!S||!zoneDef.town)return;
+  const npc=id?props.find(p=>p.npc===id):props.filter(p=>p.npc)
+    .sort((a,b)=>Math.hypot(P.x-a.x,P.y-a.y)-Math.hypot(P.x-b.x,P.y-b.y))[0];
+  if(!npc||Math.hypot(P.x-npc.x,P.y-npc.y)>70){say('Подойди ближе к жителю');return;}
+  id=npc.npc;
+  const data=TOWN_NPCS[id];if(!data)return;
+  panelOpen='npc';paused=true;sfx('open');renderTownNpc(id);
+}
+function renderTownNpc(id){
+  const n=TOWN_NPCS[id];if(!n||!S)return;
+  const ids=NPC_QUESTS[id]||[];
+  let h=`<div class="wrap town-dialog">
+    <div class="row" style="align-items:center;gap:12px">
+      <div class="por" style="color:${n.color};border:1px solid ${n.color}">${n.name[0]}</div>
+      <div style="flex:1"><h1 style="margin:0">${n.name}</h1><small>${n.role}</small></div>
+      <button onclick="closePanel()">✕</button>
+    </div>
+    <p style="line-height:1.65;color:#e3d6c3;margin:16px 0">${n.lines}</p>
+    <h2>Задания Акта I</h2>`;
+  for(const qid of ids){
+    const q=QUESTS.find(x=>x.id===qid);if(!q)continue;
+    const done=!!S.quests[q.id]?.done;
+    h+=`<div class="quest${done?' done':''}">
+      <b>${done?'✓ ':''}${q.n}</b>
+      <span>${q.d}</span>
+      <small style="color:${done?'#80c98b':'#d6b77a'}">${done?'Выполнено':'Цель: '+(q.type==='boss'?'победить босса':'посетить локацию')}</small>
+    </div>`;
+  }
+  h+=`<p style="color:#a99b84;font-size:12px">Задания обновляются по мере исследования Акта I. Награды начисляются автоматически при выполнении цели.</p>
+    <div class="row"><button onclick="openPanel('map')">Открыть карту и журнал</button><button onclick="closePanel()">До встречи</button></div>
+  </div>`;
+  $('panel').innerHTML=h;$('panel').style.display='block';
+}
 function closePanel(){
   panelOpen=null;
   paused=false;
@@ -1844,6 +1905,7 @@ function refreshPanel(){
   else if(panelOpen==='gems') renderGems();
   else if(panelOpen==='tree') renderTree();
   else if(panelOpen==='map') renderMap();
+  else if(panelOpen==='npc') renderTownNpc(window.activeTownNpc||'tarkleigh');
 }
 
 /* --- Главное меню (список персонажей) --- */
@@ -2401,6 +2463,7 @@ function keyDown(e){
   else if(k==='1')useFlask(0);
   else if(k==='2')useFlask(1);
   else if(k==='q')trySuper();
+  else if(k==='e')interactTownNpc();
   else if(k==='escape')closePanel();
   e.preventDefault();
 }
@@ -2440,6 +2503,11 @@ cv.addEventListener('pointerdown',e=>{
       useFlask(i);
       return;
     }
+  }
+  // В Заставе касание рядом с жителем открывает его диалог — удобно на телефоне.
+  if(zoneDef.town){
+    const npc=props.find(p=>p.npc&&Math.hypot(P.x-p.x,P.y-p.y)<58);
+    if(npc){interactTownNpc(npc.npc);return;}
   }
   // После победы над боссом двойной тап по миру активирует Пепельный Разлом.
   const now=performance.now();
