@@ -15,8 +15,8 @@ body{letter-spacing:.01em}
 button,input{font-family:inherit;line-height:1.25;font-synthesis:none}
 canvas#c{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges;touch-action:none;z-index:1}
 #top{position:fixed;top:calc(6px + env(safe-area-inset-top));left:6px;display:flex;gap:5px;z-index:6}
-#top button{width:34px;height:34px;padding:0;font-size:16px;display:grid;place-items:center;border-radius:3px}
-button{font:600 14px 'Inter',Arial,sans-serif;color:#e8d7b4;background:linear-gradient(180deg,#3d2c1a 0%,#28190f 48%,#140d08 100%);
+#top button{width:42px;height:42px;min-width:42px;padding:0;font-size:19px;display:grid;place-items:center;border-radius:3px}
+button{font:600 15px 'Inter',Arial,sans-serif;color:#e8d7b4;background:linear-gradient(180deg,#3d2c1a 0%,#28190f 48%,#140d08 100%);
  border:1px solid #7a5c33;border-radius:2px;padding:9px 8px;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,220,150,.14),inset 0 -1px 0 rgba(0,0,0,.5),0 2px 0 #050303;text-shadow:0 1px 2px #000}
 button:active{transform:translateY(1px)}
 button:disabled{opacity:.35}
@@ -85,7 +85,7 @@ svg{width:100%;display:block;margin:auto;touch-action:manipulation}
 <canvas id="c"></canvas>
 <div id="top">
   <button id="bMenu" title="Меню">☰</button>
-  <button id="bInv" title="Сумка">🎒</button>
+  <button id="bInv" title="Инвентарь">🎒</button>
   <button id="bGems" title="Камни">💎</button>
   <button id="bTree" title="Древо">🌳</button>
   <button id="bMap" title="Карта">🗺</button>
@@ -95,7 +95,7 @@ svg{width:100%;display:block;margin:auto;touch-action:manipulation}
 <script>
 /* ============ УТИЛИТЫ ============ */
 const $=id=>document.getElementById(id);
-const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const clamp=(v,a,b)=>Number.isFinite(v)?(v<a?a:v>b?b:v):a;
 const rr=(a,b)=>a+Math.random()*(b-a);
 const ri=(a,b)=>Math.floor(rr(a,b+1));
 const hash=(a,b)=>Math.abs(Math.sin(a*12.99+b*78.23)*43758)%1;
@@ -129,7 +129,7 @@ addEventListener('resize',()=>{clearTimeout(window._rz);window._rz=setTimeout(re
 
 /* ============ ЗВУК ============ */
 const AU=(()=>{
-  let ctx,master,mbus,sbus,mrev,srev,mrevG,srevG,on=false,son=true,timer=null,step=0,heat=0;
+  let ctx,master,mbus,sbus,mrev,srev,mrevG,srevG,on=true,son=true,timer=null,step=0,heat=0;
   const SC=[146.83,164.81,174.61,196,220,233.08,261.63,293.66,329.63,349.23,392,440];
   const PR=[{r:73.42,p:[146.83,174.61,220,293.66]},{r:58.27,p:[116.54,146.83,174.61,233.08]},
             {r:87.31,p:[174.61,220,261.63,349.23]},{r:65.41,p:[130.81,164.81,196,261.63]}];
@@ -460,11 +460,11 @@ const CUR={
 
 /* ---- Зоны Акта I ---- */
 const ZONES={
-  twilight:{n:'Сумеречный берег',theme:'strand',tier:0,wp:false,steps:42,mobs:['drowned','crab'],boss:{n:'Гниющий Адмирал',hp:390,dmg:13,firstBoss:true}},
-  watch:{n:'Логово льва',theme:'town',tier:0,town:true,wp:true,steps:22,mobs:[],boss:null},
+  twilight:{n:'Сумрачное взморье',theme:'strand',tier:0,wp:false,steps:42,mobs:['drowned','crab'],boss:{n:'Хиллок',hp:430,dmg:14,firstBoss:true}},
+  watch:{n:'Застава Львиного глаза',theme:'town',tier:0,town:true,wp:true,steps:22,mobs:[],boss:null},
   coast:{n:'Побережье',theme:'coast',tier:1,wp:true,steps:46,mobs:['drowned','crab','archer'],boss:{n:'Утопленный Владыка',hp:300,dmg:13}},
-  mud:{n:'Илистые отмели',theme:'mud',tier:2,wp:true,steps:50,mobs:['zombie','crab','archer'],boss:{n:'Великий Белый Зверь',hp:460,dmg:17}},
-  ledge:{n:'Уступ',theme:'ledge',tier:3,wp:true,steps:52,mobs:['archer','zombie','burning'],boss:null},
+  mud:{n:'Илистые низины',theme:'mud',tier:2,wp:true,steps:50,mobs:['zombie','crab','archer'],boss:{n:'Великий Белый Зверь',hp:460,dmg:17}},
+  ledge:{n:'Утёс',theme:'ledge',tier:3,wp:true,steps:52,mobs:['archer','zombie','burning'],boss:null},
   climb:{n:'Подъём',theme:'climb',tier:4,wp:true,steps:50,mobs:['burning','archer','deep'],boss:null},
   prison:{n:'Тюрьма',theme:'prison',tier:5,wp:true,steps:54,mobs:['skeleton','archer','deep'],boss:{n:'Смотритель',hp:950,dmg:25}},
   cavern:{n:'Пещера гнева',theme:'cavern',tier:6,wp:false,steps:58,mobs:['deep','crab'],boss:{n:'Мееривель, Сирена',hp:1600,dmg:33}}
@@ -598,7 +598,7 @@ const T=32;
 const iso=(x,y)=>[(x-y)*.5,(x+y)*.25];
 let P=null,mobs=[],drops=[],shots=[],fx=[],pt=[],decals=[],dead=[],props=[],chests=[],vendors=[],map=new Set(),goal=null;
 let camX=0,camY=0,shake=0,uid=1,zoneDef=ZONES.twilight;
-let joy=null,keys={},msg='',msgT=0,paused=true,selectedCur=null,selectedGemSlot=-1;
+let joy=null,keys={},msg='',msgT=0,paused=true,selectedCur=null,selectedGemSlot=-1,pendingNode=null;
 let gcd=[0,0,0,0,0],dashCd=0,autoFlaskT=0,lastDropT=0,superCd=0,lastWorldTap=0;
 let B={dmg:0,hp:0,mana:0,crit:0,cdr:0,spd:0,leech:0,aoe:0,armor:0,flat:0};
 
@@ -1644,12 +1644,16 @@ function draw(){
 let HUD={skills:[],flasks:[]};
 const ORB_R=26;
 function layoutHUD(){
-  const s=26,gap=3,tot=5*s+4*gap,x0=(VW-tot)/2,y0=VH-98;
+  const s=32,gap=5,tot=5*s+4*gap,x0=(VW-tot)/2,y0=VH-112;
   HUD.skills=Array.from({length:5},(_,i)=>({x:x0+i*(s+gap),y:y0,w:s,h:s}));
-  const fw=21,fh=25,fg=3,ft=FLASKS.length*fw+(FLASKS.length-1)*fg,fx=(VW-ft)/2,fy=VH-34;
+  const fw=25,fh=29,fg=5,ft=FLASKS.length*fw+(FLASKS.length-1)*fg,fx=(VW-ft)/2,fy=VH-38;
   HUD.flasks=Array.from({length:FLASKS.length},(_,i)=>({x:fx+i*(fw+fg),y:fy,w:fw,h:fh}));
 }
 function drawOrb(cx,cy,r,ratio,col,col2){
+  // Canvas APIs reject NaN/Infinity; old saves can contain invalid resource values.
+  cx=Number.isFinite(cx)?cx:0; cy=Number.isFinite(cy)?cy:0;
+  r=Number.isFinite(r)?Math.max(1,r):1;
+  ratio=Number.isFinite(ratio)?clamp(ratio,0,1):0;
   g.save();
   g.beginPath();g.arc(cx,cy,r,0,7);g.clip();
   g.fillStyle='#0a0708';g.fillRect(cx-r,cy-r,r*2,r*2);
@@ -1680,25 +1684,25 @@ function drawHUD(now){
 
   // XP bar + level at top
   const xpNeed=needXp(S.lvl), xpR=clamp(S.xp/xpNeed,0,1);
-  const bx=6, by=6, bw=VW-12, bh=8;
+  const bx=6, by=52, bw=VW-12, bh=9;
   g.fillStyle='rgba(0,0,0,0.6)';g.fillRect(bx,by,bw,bh);
   g.fillStyle='#5a3d1a';g.fillRect(bx+1,by+1,bw-2,bh-2);
   g.fillStyle='#e8c47a';g.fillRect(bx+1,by+1,(bw-2)*xpR,bh-2);
   g.font='700 8px "Inter",Arial,sans-serif';
   g.fillStyle='#fff';g.textAlign='left';
-  g.fillText('Ур. '+S.lvl,bx+4,by+bh+9);
+  g.fillText('Ур. '+S.lvl,bx+4,by+bh+10);
   g.textAlign='right';
-  g.fillText(Math.round(S.xp)+'/'+xpNeed+' XP',bx+bw-4,by+bh+9);
-  g.fillText('💰 '+S.gold,bx+bw-4,by+bh+19);
+  g.fillText(Math.round(Number.isFinite(S.xp)?S.xp:0)+'/'+xpNeed+' XP',bx+bw-4,by+bh+10);
+  g.fillText('💰 '+(Number.isFinite(S.gold)?S.gold:0),bx+bw-4,by+bh+21);
   g.textAlign='left';
-  g.fillText(zoneDef.n,bx+4,by+bh+19);
+  g.fillText(zoneDef.n,bx+4,by+bh+21);
   if(S.super){
     const label=superCd>0?'РАЗЛОМ: '+superCd.toFixed(1)+'с':'ДВОЙНОЙ ТАП • ПЕПЕЛЬНЫЙ РАЗЛОМ';
     g.font='700 9px "Inter",Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';
     const w=Math.min(VW-16,g.measureText(label).width+14);
-    g.fillStyle='rgba(20,10,7,.82)';g.fillRect((VW-w)/2,VH-129,w,16);
-    g.strokeStyle='#b85b29';g.lineWidth=1;g.strokeRect((VW-w)/2+.5,VH-128.5,w-1,15);
-    g.fillStyle=superCd>0?'#d9b98a':'#ffb36b';g.fillText(label,VW/2,VH-121);
+    g.fillStyle='rgba(20,10,7,.82)';g.fillRect((VW-w)/2,VH-153,w,16);
+    g.strokeStyle='#b85b29';g.lineWidth=1;g.strokeRect((VW-w)/2+.5,VH-152.5,w-1,15);
+    g.fillStyle=superCd>0?'#d9b98a':'#ffb36b';g.fillText(label,VW/2,VH-145);
   }
 
   // Hotbar skills
@@ -1894,7 +1898,7 @@ function renderCharSheet(){
 function renderInventory(){
   if(!S){renderCharList();return;}
   let h=`<div class="wrap">
-    <h1>🎒 Сумка</h1>
+    <h1>Инвентарь</h1>
     <div class="row"><button onclick="closePanel()">← Назад в игру</button></div>
     <h2>Предметы (${S.inv.length})</h2>`;
   if(!S.inv.length) h+=`<p>Сумка пуста</p>`;
@@ -2133,7 +2137,7 @@ function renderTree(){
   svg+=`</svg>`;
 
   let h=`<div class="wrap">
-    <h1>🌳 Древо пассивок</h1>
+    <h1>Дерево умений</h1>
     <p>Доступно очков: <b style="color:#ffe04d">${pts}</b></p>
     <div class="row"><button onclick="closePanel()">← Назад в игру</button></div>
     ${svg}
@@ -2146,6 +2150,11 @@ function renderTree(){
     });
   }
   h+=`</div>`;
+  if(pendingNode){
+    const n=TREE_MAP[pendingNode];
+    const statNames={dmg:'урон',hp:'здоровье',mana:'мана',crit:'шанс критического удара',spd:'скорость',armor:'броня',cdr:'сокращение перезарядки',leech:'вампиризм',aoe:'радиус области',flat:'плоский урон'};
+    h+=`<div class="item-card" style="border:1px solid #c9963a;margin-top:12px"><h2>Подтвердить умение?</h2><b style="color:#f0d8a4">${esc(n.n)}</b><p>Эффект: +${n.v} ${statNames[n.stat]||n.stat}. Очко будет потрачено после подтверждения.</p><div class="acts"><button onclick="confirmNode()">Подтвердить</button><button onclick="cancelNode()">Отменить</button></div></div>`;
+  }
   $('panel').innerHTML=h;
   $('panel').style.display='block';
   panelOpen='tree';
@@ -2156,12 +2165,18 @@ function takeNode(id){
   if(pointsAvail()<=0){sfx('deny');return;}
   const req=TREE_REQ[id];
   if(req&&S.tree.indexOf(req)<0){sfx('deny');return;}
-  S.tree.push(id);
-  B=bonuses();
-  if(n.stat==='hp')P.hp=Math.min(maxHp(),P.hp+n.v);
-  sfx('passive');
-  saveCur(true);
+  pendingNode=id;
   renderTree();
+}
+function cancelNode(){pendingNode=null;renderTree();}
+function confirmNode(){
+  const id=pendingNode,n=TREE_MAP[id];
+  if(!n||S.tree.includes(id)||pointsAvail()<=0){pendingNode=null;renderTree();return;}
+  const req=TREE_REQ[id];
+  if(req&&!S.tree.includes(req)){pendingNode=null;renderTree();return;}
+  S.tree.push(id);pendingNode=null;B=bonuses();
+  if(n.stat==='hp')P.hp=Math.min(maxHp(),P.hp+n.v);
+  sfx('passive');saveCur(true);renderTree();
 }
 
 /* --- Карта --- */
