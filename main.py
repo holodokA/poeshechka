@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.concurrency import run_in_threadpool
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 import time, random, uuid, json, os, threading
 from pathlib import Path
 
@@ -29,6 +29,12 @@ CLASSES = {
     "templar":  {"name": "Templar", "title": "Тамплиер", "color": "#f1c40f",
                  "str": 12, "agi": 10, "int": 12, "vit": 12, "hp": 125, "mana": 65,
                  "start_gems": ["cleave", "fireball"]},
+    "duelist":  {"name": "Duelist", "title": "Дуэлянт", "color": "#c58d68",
+                 "str": 12, "agi": 12, "int": 8, "vit": 10, "hp": 115, "mana": 52,
+                 "start_gems": ["double_strike", "cleave"]},
+    "shadow":   {"name": "Shadow", "title": "Тень", "color": "#78a7a4",
+                 "str": 8, "agi": 14, "int": 12, "vit": 9, "hp": 105, "mana": 72,
+                 "start_gems": ["double_strike", "fireball"]},
 }
 
 SKILLS = {
@@ -96,6 +102,7 @@ PASSIVE_TREE = [
 ]
 
 CHARACTERS = {}
+LEADERBOARD = {}
 CURRENT = {"id": None}
 STATE_LOCK = threading.RLock()
 
@@ -107,6 +114,9 @@ def load_state():
         characters = saved.get("characters", {})
         if isinstance(characters, dict):
             CHARACTERS.update(characters)
+        leaderboard = saved.get("leaderboard", {})
+        if isinstance(leaderboard, dict):
+            LEADERBOARD.update(leaderboard)
         current_id = saved.get("current_id")
         CURRENT["id"] = current_id if current_id in CHARACTERS else None
     except (OSError, ValueError, TypeError, AttributeError):
@@ -119,7 +129,7 @@ def save_state():
         with STATE_LOCK:
             STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
             tmp = STATE_FILE.with_suffix(STATE_FILE.suffix + ".tmp")
-            payload = {"characters": CHARACTERS, "current_id": CURRENT["id"]}
+            payload = {"characters": CHARACTERS, "current_id": CURRENT["id"], "leaderboard": LEADERBOARD}
             tmp.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
             tmp.replace(STATE_FILE)
         return True
@@ -255,6 +265,101 @@ def public_char(c):
 @app.get("/api/health")
 async def health():
     return {"ok": True}
+
+class LeaderboardCharacter(BaseModel):
+    id: str
+    name: str
+    class_id: str
+    level: int
+    xp: int = 0
+    zone: str = "Застава Львиного глаза"
+    skills: list[str] = Field(default_factory=list)
+    passives: list[str] = Field(default_factory=list)
+    equipment: list[str] = Field(default_factory=list)
+    strength: int = 0
+    dexterity: int = 0
+    intelligence: int = 0
+
+class LeaderboardSyncReq(BaseModel):
+    characters: list[LeaderboardCharacter] = Field(default_factory=list)
+
+def _leaderboard_sort_key(c):
+    return (
+        int(c.get("level", 1)),
+        int(c.get("xp", 0)),
+        len(c.get("passives", [])),
+        float(c.get("updated_at", 0)),
+    )
+
+def _public_leaderboard_char(c, rank):
+    class_data = CLASSES.get(c["class_id"], {})
+    return {
+        "id": c["id"],
+        "name": c["name"],
+        "class_id": c["class_id"],
+        "class_name": class_data.get("name", c["class_id"]),
+        "title": class_data.get("title", c["class_id"]),
+        "color": class_data.get("color", "#c8b58c"),
+        "level": c["level"],
+        "xp": c["xp"],
+        "zone": c.get("zone", ""),
+        "skills": c.get("skills", []),
+        "passives": c.get("passives", []),
+        "equipment": c.get("equipment", []),
+        "stats": {
+            "strength": c.get("strength", 0),
+            "dexterity": c.get("dexterity", 0),
+            "intelligence": c.get("intelligence", 0),
+        },
+        "rank": rank,
+    }
+
+@app.post("/api/leaderboard/sync")
+async def sync_leaderboard(req: LeaderboardSyncReq):
+    # The browser only publishes a compact public profile, never inventory or private save data.
+    synced = 0
+    now = time.time()
+    with STATE_LOCK:
+        for item in req.characters[:24]:
+            cid = "".join(ch for ch in str(item.id or "").strip() if ch.isalnum() or ch in "_-")[:80]
+            name = " ".join(str(item.name or "").split())[:20]
+            class_id = str(item.class_id or "")
+            if not cid or not name or class_id not in CLASSES:
+                continue
+            def safe_id(value):
+                value = str(value or "").strip().lower()
+                return value[:48] if value and value.replace("_", "").isalnum() else None
+            # This frontend has its own PoE-style gem/passive IDs; keep safe public identifiers
+            # even when the older server combat prototype does not know those IDs.
+            skills = [sid for sid in (safe_id(v) for v in item.skills[:6]) if sid]
+            passives = [pid for pid in (safe_id(v) for v in item.passives[:80]) if pid]
+            equipment = [" ".join(str(v or "").split())[:100] for v in item.equipment[:6] if str(v or "").strip()]
+            LEADERBOARD[cid] = {
+                "id": cid,
+                "name": name,
+                "class_id": class_id,
+                "level": max(1, min(1000, int(item.level))),
+                "xp": max(0, min(10**12, int(item.xp))),
+                "zone": str(item.zone or "")[:64],
+                "skills": skills,
+                "passives": passives,
+                "equipment": equipment,
+                "strength": max(0, min(9999, int(item.strength))),
+                "dexterity": max(0, min(9999, int(item.dexterity))),
+                "intelligence": max(0, min(9999, int(item.intelligence))),
+                "updated_at": now,
+            }
+            synced += 1
+        if synced:
+            save_state()
+    return {"ok": True, "synced": synced}
+
+@app.get("/api/leaderboard")
+async def get_leaderboard():
+    with STATE_LOCK:
+        ordered = sorted(LEADERBOARD.values(), key=_leaderboard_sort_key, reverse=True)[:100]
+        players = [_public_leaderboard_char(c, i + 1) for i, c in enumerate(ordered)]
+    return {"players": players, "updated_at": time.time()}
 
 @app.get("/api/characters")
 async def list_chars():
