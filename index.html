@@ -16,7 +16,7 @@ button,input{font-family:inherit;line-height:1.25;font-synthesis:none}
 canvas#c{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges;touch-action:none;z-index:1}
 #top{position:fixed;top:calc(8px + env(safe-area-inset-top));left:8px;display:flex;gap:3px;z-index:6;padding:5px;background:linear-gradient(180deg,rgba(27,24,20,.97),rgba(5,5,5,.97));border:1px solid #786344;outline:1px solid #080706;box-shadow:0 3px 12px #000d,inset 0 1px #e1c28a33,inset 0 -2px #000}
 #top:before{content:"";position:absolute;inset:2px;border:1px solid #403323;pointer-events:none}
-#top button{position:relative;width:35px;height:35px;min-width:35px;padding:0;font:700 16px "Pixelify Sans",serif;display:grid;place-items:center;border-radius:0;background:linear-gradient(145deg,#34302a 0%,#151310 48%,#080807 100%);border:1px solid #776246;box-shadow:inset 0 0 0 1px #000,0 1px 2px #000;color:#c9b895;text-shadow:0 1px #000}
+#top button{position:relative;width:31px;height:33px;min-width:31px;padding:0;font:700 15px "Pixelify Sans",serif;display:grid;place-items:center;border-radius:0;background:linear-gradient(145deg,#34302a 0%,#151310 48%,#080807 100%);border:1px solid #776246;box-shadow:inset 0 0 0 1px #000,0 1px 2px #000;color:#c9b895;text-shadow:0 1px #000}
 #top button.on{border-color:#e4c27d;color:#fff0c8;background:linear-gradient(145deg,#59472e,#21170d 65%,#0d0a07)}
 button{font:600 14px 'Inter',Arial,sans-serif;color:#e8d7b4;background:linear-gradient(180deg,#302a21 0%,#1d1811 48%,#0c0907 100%);
  border:1px solid #7a5c33;border-radius:2px;padding:9px 8px;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,220,150,.14),inset 0 -1px 0 rgba(0,0,0,.5),0 2px 0 #050303;text-shadow:0 1px 2px #000}
@@ -822,7 +822,7 @@ function genWorld(z){
     props.push({x:-3*T,y:-8*T,townProp:'tent',variant:1});
     props.push({x:2*T,y:-8*T,townProp:'tent',variant:2});
     props.push({x:-7*T,y:-1*T,townProp:'stash'});
-    props.push({x:5*T,y:-4*T,townProp:'noticeboard'});
+    props.push({x:1*T,y:-4*T,townProp:'noticeboard'});
     props.push({x:10*T,y:-5*T,townProp:'stairs'});
     props.push({x:11*T,y:1*T,townProp:'barricade'});
     props.push({x:-14*T,y:-2*T,townProp:'dock'});
