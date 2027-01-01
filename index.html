@@ -1924,6 +1924,7 @@ function renderTownNpc(id){
   $('panel').innerHTML=h;$('panel').style.display='block';
 }
 function closePanel(){
+  if(panelOpen==='shop'){shopOpen=false;shopBlocked=true;}
   panelOpen=null;
   paused=false;
   $('panel').style.display='none';
