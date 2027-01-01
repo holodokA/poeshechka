@@ -324,4 +324,4 @@ FRONTEND_DIR = BASE_DIR / "frontend"
 if not FRONTEND_DIR.exists():
     FRONTEND_DIR = BASE_DIR
 
-app.mount("/", StaticFiles(directory=str(FRONTEND_DIR), html=True), name="static")
+app.mount("/", StaticFiles(directory=str(FRONTEND_DIR), html=True), name="static") 
