@@ -321,7 +321,7 @@ async def sync_leaderboard(req: LeaderboardSyncReq):
     now = time.time()
     with STATE_LOCK:
         for item in req.characters[:24]:
-            cid = str(item.id or "").strip()[:80]
+            cid = "".join(ch for ch in str(item.id or "").strip() if ch.isalnum() or ch in "_-")[:80]
             name = " ".join(str(item.name or "").split())[:20]
             class_id = str(item.class_id or "")
             if not cid or not name or class_id not in CLASSES:
