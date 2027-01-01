@@ -1109,6 +1109,7 @@ function renderDeathScreen(){
   paused=true;
   const cause=deathCause||'Неизвестный противник';
   const place=deathLocation||zoneDef.n;
+  const returnLabel=S.wp&&S.wp.watch?'ВЕРНУТЬСЯ В ЗАСТАВУ':'ВЕРНУТЬСЯ НА СУМРАЧНОЕ ВЗМОРЬЕ';
   $('panel').innerHTML=`<div class="death-card">
     <div class="death-mark">✕</div>
     <div class="death-kicker">ПАМЯТЬ ИЗГНАННИКА</div>
@@ -1117,7 +1118,7 @@ function renderDeathScreen(){
     <div class="death-cause">Последний удар нанёс<b>${esc(cause)}</b></div>
     <div class="death-actions">
       <button class="checkpoint" onclick="respawnAtCheckpoint()">ВОССТАТЬ У ВХОДА В ЛОКАЦИЮ</button>
-      <button class="town" onclick="resetToTown()">ВЕРНУТЬСЯ В ЗАСТАВУ</button>
+      <button class="town" onclick="resetToTown()">${returnLabel}</button>
     </div>
     <p class="death-note">Опыт не потерян. При возрождении заряды фляг жизни восстановятся до 75%.</p>
   </div>`;
