@@ -771,6 +771,16 @@ function normState(st){
   if(!Array.isArray(st.flaskSlots)||st.flaskSlots.length!==FLASK_SLOT_COUNT)st.flaskSlots=DEFAULT_FLASK_SLOTS.slice();
   st.flaskSlots=st.flaskSlots.slice(0,FLASK_SLOT_COUNT).map((id,i)=>FLASK_MAP[id]?id:DEFAULT_FLASK_SLOTS[i]);
   st.flaskBag=Array.isArray(st.flaskBag)?st.flaskBag.filter(id=>FLASK_MAP[id]):[];
+  st.flaskQuestRewardClaimed=!!st.flaskQuestRewardClaimed;
+  if(st.pendingFlaskReward&&Array.isArray(st.pendingFlaskReward.choices)){
+    st.pendingFlaskReward.choices=st.pendingFlaskReward.choices.filter(id=>FLASK_MAP[id]);
+    if(!st.pendingFlaskReward.choices.length)st.pendingFlaskReward=null;
+  }else if(!st.quests.q1?.done)st.pendingFlaskReward=null;
+  // Игроки со старого сохранения уже прошли первое поручение при входе в Заставу.
+  // Выдаём им новый выбор фляги один раз, не трогая остальной прогресс.
+  if(st.quests.q1?.done&&!st.flaskQuestRewardClaimed&&!st.pendingFlaskReward){
+    st.pendingFlaskReward={questId:'q1',choices:['sapphire','ruby','topaz']};
+  }
   if(!Array.isArray(st.flasks))st.flasks=DEFAULT_FLASK_SLOTS.map(id=>FLASK_MAP[id].ch);
   st.flasks=st.flasks.slice(0,FLASK_SLOT_COUNT);
   while(st.flasks.length<FLASK_SLOT_COUNT)st.flasks.push(FLASK_MAP[st.flaskSlots[st.flasks.length]].ch);
@@ -804,7 +814,18 @@ function loadAll(){
     const raw=localStorage.getItem(STORE);
     if(raw){const arr=JSON.parse(raw);if(Array.isArray(arr)){CHARS=arr;CHARS.forEach(c=>normState(c.state));}}
   }catch(e){}
-  // В новом сохранении нет тестовых героев: первый вход начинается с выбора класса и создания изгнанника.
+  // Удаляем только нетронутые тестовые профили старой версии; сохранения с любым прогрессом остаются.
+  const seeded=[['c1','Изгнанник'],['c2','Тень берега'],['c3','Дочь греха']];
+  const pristineRoster=CHARS.length===3&&seeded.every(([id,name])=>{
+    const c=CHARS.find(x=>x.id===id),st=c&&c.state;
+    return !!c&&c.name===name&&!!st&&Number(st.lvl)===1&&Number(st.xp||0)===0&&st.zone==='twilight'&&
+      Number(st.kills||0)===0&&!(st.tree||[]).length&&!(st.inv||[]).length&&!(st.gemBag||[]).length&&
+      !(st.flaskBag||[]).length&&Number(st.gold||0)===0&&
+      Object.values(st.eq||{}).every(v=>!v)&&!st.super&&!Object.values(st.achievements||{}).length&&
+      Object.values(st.quests||{}).every(q=>!q?.done);
+  });
+  if(pristineRoster)CHARS=[];
+  // В пустом сохранении первый вход начинается с выбора класса и создания изгнанника.
 }
 let saveT=0;
 function saveAll(force){
@@ -2525,7 +2546,7 @@ function renderFlaskReward(){
 }
 function claimQuestFlask(id){
   if(!S||!S.pendingFlaskReward||!S.pendingFlaskReward.choices.includes(id)||!FLASK_MAP[id])return;
-  S.flaskBag.push(id);S.pendingFlaskReward=null;unlockAchievement('first_flask');
+  S.flaskBag.push(id);S.pendingFlaskReward=null;S.flaskQuestRewardClaimed=true;unlockAchievement('first_flask');
   say('Получена фляга: '+FLASK_MAP[id].n);saveCur(true);closePanel();
 }
 async function loadLeaderboard(){
@@ -3210,14 +3231,14 @@ function keyDown(e){
   else if(k==='e'&&!e.repeat)interactTownNpc();
 }
 function keyUp(e){
-  if(isTypingTarget(e.target))return;
-  const k=e.key.toLowerCase();
+  const k=e.key.toLowerCase(),typing=isTypingTarget(e.target);
+  // Release movement keys even if focus changed to the character-name input.
   if(['w','arrowup','ц'].includes(k))keys.w=0;
   else if(['s','arrowdown','ы'].includes(k))keys.s=0;
   else if(['a','arrowleft','ф'].includes(k))keys.a=0;
   else if(['d','arrowright','в'].includes(k))keys.d=0;
   else if(k===' ')keys[' ']=0;
-  if(['w','arrowup','ц','s','arrowdown','ы','a','arrowleft','ф','d','arrowright','в',' '].includes(k)&&e.cancelable)e.preventDefault();
+  if(!typing&&['w','arrowup','ц','s','arrowdown','ы','a','arrowleft','ф','d','arrowright','в',' '].includes(k)&&e.cancelable)e.preventDefault();
 }
 window.addEventListener('keydown',keyDown);
 document.addEventListener('touchmove',e=>{if(e.target===cv&&e.cancelable)e.preventDefault();},{passive:false});
