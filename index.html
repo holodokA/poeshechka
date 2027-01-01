@@ -1297,7 +1297,6 @@ function update(dt){
     keys={};joy=null;
     sfx('death');
     say('ВЫ ПОГИБЛИ — потеряно 10% текущего опыта. Возвращение в Заставу…');
-    S.xp=Math.floor(Math.max(0,Number(S.xp)||0)*.9);
     saveCur(true);
   }
 }
