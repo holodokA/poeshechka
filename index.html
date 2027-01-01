@@ -416,6 +416,12 @@ const CLASSES={
 };
 const CLS_SPR={};
 for(const k in CLASSES)CLS_SPR[k]=tintSpr(SPR[CLASSES[k].spr],CLASSES[k].tint,.38);
+// У жителей Заставы собственные оттенки одежды, чтобы силуэты не путались с классами игрока.
+const NPC_SPR={
+  tarkleigh:tintSpr(SPR.marauder,'#b88a45',.48),
+  nessa:tintSpr(SPR.witch,'#4a9da8',.52),
+  bestel:tintSpr(SPR.ranger,'#8a6544',.55)
+};
 
 const GEMS={
   ground_slam:{n:'Раскол земли',t:'nova',dmg:20,cd:1.15,mana:5,c:'#c8a24a',scale:'str',ico:'⛏'},
@@ -1507,8 +1513,9 @@ function draw(){
     }
     if(m.npc){
       oval(x,y,10,5,'rgba(0,0,0,0.6)');
-      const npcSpr=m.npc==='tarkleigh'?SPR.marauder:m.npc==='nessa'?SPR.witch:SPR.ranger;
-      drawHumanoid(x,y,npcSpr,false,0,.92);
+      const npcSpr=NPC_SPR[m.npc]||SPR.ranger;
+      drawHumanoid(x,y,npcSpr,false,Math.sin(now*1.7+x*.02)*.45,.98);
+      g.save();g.globalAlpha=.22;g.strokeStyle=m.npc==='nessa'?'#9de5ec':m.npc==='bestel'?'#c49a68':'#e6c27b';g.lineWidth=1;g.beginPath();g.ellipse(x,y-10,9,15,0,0,Math.PI*2);g.stroke();g.restore();
       const near=Math.hypot(P.x-m.x,P.y-m.y)<58;
       if(near){
         const names={tarkleigh:'ТАРКЛИ',nessa:'НЕССА',bestel:'БЕСТЕЛЬ'};
