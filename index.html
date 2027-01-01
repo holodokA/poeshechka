@@ -45,6 +45,74 @@ p{color:#a2967c;margin:4px 0;font-size:13px}
 .rar-corrupt{color:#d06bff;border-color:#8a2dbd!important}
 svg{width:100%;max-width:420px;display:block;margin:auto;touch-action:manipulation}
 .dash-btn{position:fixed;right:12px;bottom:calc(62px + env(safe-area-inset-bottom));width:60px;height:60px;border-radius:50%;background:#120e0bdd;border:2px solid #6e5934;color:#e6d6ad;font-size:12px;display:none;align-items:center;justify-content:center;z-index:4;text-align:center;box-shadow:0 2px 0 #000}
+
+/* ===== ASHEN EXILE · DARK ARPG UI PASS ===== */
+:root{color-scheme:dark;--gold:#d1ad68;--gold-dim:#72552e;--panel:#100d0b;--panel-hi:#1b1410;--bone:#e7d8b8;--muted:#9a8b72;--blood:#8e2024;--line:#4a3926}
+body{background:radial-gradient(ellipse at 50% 42%,#1b1715 0,#090809 55%,#030304 100%);letter-spacing:.15px}
+body:after{content:"";position:fixed;inset:0;pointer-events:none;z-index:2;opacity:.13;background:repeating-linear-gradient(0deg,transparent 0 3px,#c3a36a 3px 4px);mix-blend-mode:soft-light}
+#bar{left:50%;right:auto;transform:translateX(-50%);width:min(100%,760px);gap:6px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:linear-gradient(180deg,transparent,rgba(0,0,0,.7) 20%,rgba(0,0,0,.94));}
+button{position:relative;overflow:hidden;border:1px solid #80633a;border-radius:3px;background:linear-gradient(180deg,#2b2118,#100c09 72%);color:#e8d7b4;text-shadow:0 1px #000;box-shadow:inset 0 0 0 1px #070504,inset 0 1px rgba(255,230,180,.08),0 3px 0 #030202,0 5px 12px #0008;transition:filter .12s,border-color .12s,transform .12s}
+button:before{content:"";position:absolute;inset:2px;pointer-events:none;border:1px solid rgba(219,180,105,.12)}
+button:hover:not(:disabled){filter:brightness(1.2);border-color:#d0aa60}
+button:active{transform:translateY(1px);background:linear-gradient(180deg,#3b291a,#17100b)}
+button.on{border-color:#e5bd69;background:linear-gradient(180deg,#563b1c,#26170d);color:#fff1cf;box-shadow:inset 0 0 14px #bd7d2433,0 0 12px #e1a74b22}
+#panel{padding:calc(16px + env(safe-area-inset-top)) 14px calc(28px + env(safe-area-inset-bottom));background:radial-gradient(ellipse at 50% -10%,#342319 0,#17100d 37%,#080708 78%);border-top:1px solid #9a7644;box-shadow:inset 0 1px #dfc08722;scrollbar-color:#6d5130 #090706;}
+#panel:before{content:"";display:block;position:sticky;top:-16px;height:4px;margin:-16px -14px 14px;background:linear-gradient(90deg,transparent,#9a7240,#e0bd79,#9a7240,transparent);opacity:.7;z-index:2}
+h1{font-size:clamp(28px,7vw,42px);letter-spacing:1px;color:#f0d8a4;text-shadow:2px 2px 0 #42140e,0 0 22px #a33a1a77}
+h2{font-size:18px;letter-spacing:.45px;color:#e8c98a;margin:18px 0 8px;padding:0 0 7px;border-bottom:1px solid transparent;border-image:linear-gradient(90deg,#9b7443,#4a3421,transparent) 1;text-shadow:0 1px #000}
+p{color:#b4a58a;line-height:1.45}
+.title{max-width:520px;gap:10px;padding:20px 6px}
+.title p{color:#c4ae88}
+.title button{text-align:left;padding:14px 16px;border-color:#604729;background:linear-gradient(100deg,#302016,#120d0b 70%)}
+.title b{font-size:20px;color:#f1d8a5}.title span{display:block;color:#a99470;margin-top:3px}
+.char-card,.item-card{position:relative;border:1px solid #705431;border-left:3px solid #9d7745;border-radius:3px;background:linear-gradient(110deg,rgba(44,30,20,.96),rgba(12,10,9,.98) 70%);padding:11px 10px;margin:9px 0;box-shadow:0 4px 14px #0007,inset 0 1px #fff08}
+.char-card:after,.item-card:after{content:"";position:absolute;inset:3px;pointer-events:none;border:1px solid #c7a46a12}
+.char-card .info,.item-card .info{min-width:0}
+.char-card b,.item-card b{font-size:17px;white-space:normal;line-height:1.15}
+.char-card span,.item-card span{line-height:1.35;color:#a99a7d}
+.item-card .aff{margin-top:5px;line-height:1.55;color:#b8c5a3}
+.item-card .info{padding-right:4px}
+.item-card button{padding:7px 8px;font-size:12px;white-space:nowrap}
+.eq-grid{gap:7px}
+.eq-slot{position:relative;min-height:76px;border:1px solid #67502f;background:linear-gradient(145deg,#211811,#0c0907);box-shadow:inset 0 1px #fff08,0 3px 9px #0006;line-height:1.35}
+.eq-slot small{color:#c2a16b;font-size:11px;letter-spacing:.4px;text-transform:uppercase}
+.eq-slot b{display:block;margin:4px 0;color:#e4d1aa}
+.eq-slot span{color:#a7b996;font-size:11px;line-height:1.35}
+.cur-row{gap:7px}
+.cur-btn{padding:7px 9px;background:linear-gradient(180deg,#2d2114,#100c09)}
+.row{gap:7px}
+.row button{padding:8px 10px}
+.dash-btn{border:2px solid #a17b48;background:radial-gradient(circle at 35% 20%,#443323,#100b08 72%);box-shadow:0 0 16px #a56d2a33,0 3px 0 #000}
+.rar-normal{color:#ddd!important;border-color:#777!important}
+.rar-magic{color:#91b8ff!important;border-color:#497ce2!important}
+.rar-rare{color:#ffe27b!important;border-color:#c49b30!important}
+.rar-unique{color:#ffad68!important;border-color:#d96b2c!important}
+.rar-divine{color:#ff8585!important;border-color:#c42f35!important}
+.rar-corrupt{color:#dfa0ff!important;border-color:#9c4ac9!important}
+.build-card,.filter-card,.stat-card{position:relative;padding:12px;margin:10px 0;border:1px solid #72552f;background:linear-gradient(135deg,#241a13,#0d0a09 75%);box-shadow:inset 0 0 18px #d4a5570b,0 4px 14px #0006}
+.build-card:before,.filter-card:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(#e2bd73,#7e2522)}
+.build-kicker{display:block;color:#b9955d;font-size:11px;letter-spacing:1.2px;text-transform:uppercase;margin-bottom:4px}
+.build-card strong{display:block;color:#f0d9a8;font-size:21px;margin-bottom:4px}
+.build-card p{margin:0 0 7px}
+.stat-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.stat-chip{padding:4px 7px;border:1px solid #5b472d;background:#0a0807;color:#d4c29d;font-size:11px}
+.filter-presets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:10px 0 14px}
+.filter-presets button{font-size:12px;padding:9px 6px}
+.filter-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:7px 0;padding:10px;border:1px solid #493823;background:linear-gradient(90deg,#1b1510,#0d0a08);border-left:3px solid var(--rarity,#8a765a)}
+.filter-row .filter-copy{min-width:0;flex:1}
+.filter-row b{display:block;color:var(--rarity,#e5d5b8);font-size:15px}
+.filter-row small{display:block;color:#9e9078;font-size:11px;margin-top:2px}
+.filter-row button{min-width:94px;padding:7px 8px;font-size:11px}
+.filter-row.off{opacity:.55;filter:saturate(.55)}
+.filter-state{display:inline-block;padding:3px 7px;border:1px solid #59452b;background:#0b0907;color:#d0b77e;font-size:10px;margin-left:5px}
+.mod-line{font-size:12px;color:#b7c8a9;line-height:1.45}
+.item-power{display:inline-block;margin-top:4px;color:#d1b276;font-size:11px}
+.item-delta{font-size:11px;margin-top:3px;color:#92c98b}
+.item-delta.down{color:#d58d80}
+.empty-state{padding:18px;text-align:center;border:1px dashed #5d482b;background:#100c09;color:#aa9a7c}
+@media(min-width:700px){#panel{left:50%;right:auto;width:min(760px,100%);transform:translateX(-50%);border-left:1px solid #493723;border-right:1px solid #493723;box-shadow:0 0 55px #000c,inset 0 1px #fff1}#bar{bottom:12px;border:1px solid #57432a;border-radius:5px;max-width:650px;background:rgba(7,6,6,.86);backdrop-filter:blur(8px)}}
+@media(max-width:390px){#bar{gap:4px;padding-left:5px;padding-right:5px}#bar button{font-size:12px;padding:9px 3px}.item-card{align-items:flex-start}.item-card button{padding:6px 6px;font-size:11px}}
+
 </style>
 </head>
 <body>
@@ -54,6 +122,7 @@ svg{width:100%;max-width:420px;display:block;margin:auto;touch-action:manipulati
   <button onclick="openInv()">Сумка</button>
   <button onclick="openGems()">Камни</button>
   <button onclick="openTree()">Древо</button>
+  <button onclick="openLootFilter()">Фильтр</button>
 </div>
 <button id="dashBtn" class="dash-btn">Рывок</button>
 <div id="panel"></div>
@@ -317,6 +386,15 @@ const UNIQUES=[
  {n:'Табула Раса',slot:'armor',k:'hp',v:48,aff:[{k:'dmg',v:25,n:'урон +25%'},{k:'spd',v:10,n:'скорость +10%'}]},
  {n:'Гнев Империи',slot:'weapon',k:'wdmg',v:38,aff:[{k:'dmg',v:35,n:'урон +35%'},{k:'crit',v:8,n:'крит +8%'}]},
  {n:'Голова Малкая',slot:'amulet',k:'dmg',v:18,aff:[{k:'cdr',v:12,n:'КД -12%'},{k:'leech',v:4,n:'вампиризм 4%'}]}];
+
+
+// ===== ФИЛЬТР ДОБЫЧИ =====
+const FILTER_STORE='ashen_pixel_loot_filter_v1';
+const FILTER_DEFAULT={enabled:true,normal:false,magic:true,rare:true,unique:true,divine:true,corrupt:true,currency:true};
+let LF={...FILTER_DEFAULT};
+try{const savedFilter=JSON.parse(localStorage.getItem(FILTER_STORE)||'null');if(savedFilter&&typeof savedFilter==='object')LF={...FILTER_DEFAULT,...savedFilter}}catch(_){LF={...FILTER_DEFAULT}}
+function saveLootFilter(){try{localStorage.setItem(FILTER_STORE,JSON.stringify(LF))}catch(_){} }
+function lootVisible(d){if(!LF.enabled)return true;return d.kind==='cur'?LF.currency:LF[d.rarity]!==false}
 
 // ===== СОХРАНЕНИЕ =====
 const STORE='ashen_pixel_v1';
@@ -587,7 +665,7 @@ function update(dt){
    d.x+=d.vx*dt;d.y+=d.vy*dt;d.z+=d.vz*dt;d.vz-=110*dt;
    if(d.z<=0){d.z=0;d.vz=0;d.vx=0;d.vy=0}
   }
-  if(!d.taken&&d.t>.15&&Math.hypot(P.x-d.x,P.y-d.y)<24){
+  if(!d.taken&&d.t>.15&&lootVisible(d)&&Math.hypot(P.x-d.x,P.y-d.y)<24){
    d.taken=true;
    if(d.kind==='cur'){
     const ex=S.inv.find(x=>x.type==='currency'&&x.ck===d.ck);
@@ -602,7 +680,7 @@ function update(dt){
    saveCur();
   }
  }
- drops=drops.filter(d=>!d.taken);
+ drops=drops.filter(d=>!d.taken&&!(d.t>90&&!lootVisible(d)));
 
  // сундуки/алтари
  for(const ch of chests){
@@ -761,6 +839,10 @@ function drawDrop(x,y,d,now){
  g.strokeRect(x-tw/2+.5,ly+.5,tw-1,9);
  g.fillStyle=d.c;g.textAlign='center';g.textBaseline='middle';
  g.fillText(d.name,x,ly+5.5);
+ if(d.rarity==='unique'||d.rarity==='divine'||d.rarity==='corrupt'){
+  g.fillStyle=d.c;g.fillRect(x-tw/2,ly-2,tw,1);
+  g.fillRect(x-tw/2,ly+10,tw,1);
+ }
 }
 
 // ===== ОСНОВНОЙ РЕНДЕР =====
@@ -770,6 +852,7 @@ function draw(){
  if(!S)return;
  frameCount++;
  const z=LOC[S.zone%4],now=performance.now()/1000;
+ const visibleDrops=drops.filter(lootVisible);
  const[px,py]=iso(P.x,P.y);
  camX+=(px-camX)*.14;camY+=(py-camY)*.14;
  const ox=Math.round(W/2-camX+(Math.random()-.5)*shake);
@@ -833,7 +916,7 @@ function draw(){
  }
 
  // 6. Сортировка объектов по глубине
- const sorted=[...props,...chests,...altars,...mobs,...drops,P].sort((a,b)=>{
+ const sorted=[...props,...chests,...altars,...mobs,...visibleDrops,P].sort((a,b)=>{
   const ay=a.kind==='equip'||a.kind==='cur'?a.y:a.y;
   return a.x+a.y-(b.x+b.y);
  });
@@ -975,7 +1058,7 @@ function draw(){
   cutLight(Math.round(sx+ox),Math.round(sy+oy)-10,44+Math.sin(now*11+pr.x)*4);
  }
  // Свет от лута
- for(const d of drops){
+ for(const d of visibleDrops){
   const[sx,sy]=iso(d.x,d.y);
   cutLight(Math.round(sx+ox),Math.round(sy+oy)-6,18);
  }
@@ -996,7 +1079,7 @@ function draw(){
   g.fillStyle=q;g.fillRect(x-30,y-30,60,60);
  }
  // Красное свечение предметов
- for(const d of drops){
+ for(const d of visibleDrops){
   const[sx,sy]=iso(d.x,d.y),x=Math.round(sx+ox),y=Math.round(sy+oy)-6;
   const q=g.createRadialGradient(x,y,0,x,y,14);
   q.addColorStop(0,d.c+'55');q.addColorStop(1,d.c+'00');
@@ -1054,13 +1137,15 @@ function draw(){
 
  // Верхний левый текст зоны / счётчик
  const top=10;
+ g.fillStyle='rgba(5,4,5,.76)';g.fillRect(4,4,Math.min(W-52,166),29);
+ g.strokeStyle='rgba(177,137,77,.58)';g.lineWidth=1;g.strokeRect(4.5,4.5,Math.min(W-52,166)-1,28);
  g.textAlign='left';g.textBaseline='top';
  g.font='700 8px "Pixelify Sans",monospace';
  g.fillStyle='#000';g.fillText(z[0],7,top+1);
  g.fillStyle='#e6d6ad';g.fillText(z[0],6,top);
  g.font='600 7px "Pixelify Sans",monospace';
  g.fillStyle='#bfa982';
- g.fillText('Убей хранителя ('+mobs.filter(m=>m.aggro).length+' агро) · Очки: '+points(),6,top+11);
+ g.fillText('Хранитель · Очки: '+points()+' · Лут: '+(LF.enabled?'ФИЛЬТР':'ВСЁ'),6,top+11);
 
  // Мини-карта (пиксельная)
  const mx=W-40,my=top+30;
@@ -1072,7 +1157,7 @@ function draw(){
   const[a,b]=iso((i*T-P.x)*.1,(j*T-P.y)*.1);
   g.fillStyle='#6b5f4a';g.fillRect(Math.round(mx+a),Math.round(my+b),1,1);
  }
- for(const d of drops){
+ for(const d of visibleDrops){
   const[a,b]=iso((d.x-P.x)*.1,(d.y-P.y)*.1);
   g.fillStyle=d.c;g.fillRect(Math.round(mx+a),Math.round(my+b),1,1);
  }
@@ -1128,6 +1213,43 @@ function close_(){$('panel').style.display='none';paused=false;if(S){P.hp=Math.m
 const btn=(t,f,on,off)=>`<button class="${on?'on':''}" ${off?'disabled':''} onclick="${f}">${t}</button>`;
 const done=()=>btn('Вернуться в бой','close_()');
 
+function openLootFilter(){
+ const rows=[
+  ['normal','Обычный','Серый · базовые предметы','#d5d5d5'],
+  ['magic','Магический','Синий · 1–2 свойства','#73a3ff'],
+  ['rare','Редкий','Жёлтый · несколько свойств','#ffe04d'],
+  ['unique','Уникальный','Оранжевый · именные артефакты','#ff8a33'],
+  ['divine','Божественный','Красный · редчайшая добыча','#ff5252'],
+  ['corrupt','Осквернённый','Фиолетовый · сила с ценой','#d06bff'],
+  ['currency','Валюта','Сферы крафта и ценные орбы','#ffd84d']
+ ];
+ const count=drops.filter(lootVisible).length;
+ const list=rows.map(([k,n,desc,c])=>`<div class="filter-row ${LF[k]?'':'off'}" style="--rarity:${c}"><div class="filter-copy"><b>${n}</b><small>${desc}</small></div><button class="${LF[k]?'on':''}" onclick="toggleLootFilter('${k}')">${LF[k]?'ПОКАЗЫВАТЬ':'СКРЫВАТЬ'}</button></div>`).join('');
+ show(`<div class="panel-head"><h1>ФИЛЬТР ЛУТА</h1><p>Настрой, какие предметы должны появляться на земле. Скрытая добыча не подбирается и исчезает спустя 90 секунд.</p></div>
+  <div class="filter-card"><span class="build-kicker">Текущий режим</span><strong style="color:#edcf91;font-size:19px">${LF.enabled?'Фильтр включён':'Показать весь лут'}</strong><p>Видно предметов рядом: ${count}</p><div class="row"><button class="${LF.enabled?'on':''}" onclick="toggleFilterEnabled()">${LF.enabled?'ВКЛЮЧЁН':'ВЫКЛЮЧЕН'}</button></div></div>
+  <h2>Быстрые пресеты</h2><div class="filter-presets">
+   <button onclick="setLootPreset('all')">Показать всё</button>
+   <button onclick="setLootPreset('valuable')">Ценный лут</button>
+   <button onclick="setLootPreset('rare')">Редкое и выше</button>
+   <button onclick="setLootPreset('classic')">Классический</button>
+  </div>
+  <h2>Редкость предметов</h2>${list}
+  <div class="row"><button onclick="resetLootFilter()">Сбросить фильтр</button>${done()}</div>`);
+}
+function toggleLootFilter(k){LF[k]=!LF[k];LF.enabled=true;saveLootFilter();openLootFilter()}
+function toggleFilterEnabled(){LF.enabled=!LF.enabled;saveLootFilter();openLootFilter()}
+function setLootPreset(p){
+ const presets={
+  all:{enabled:true,normal:true,magic:true,rare:true,unique:true,divine:true,corrupt:true,currency:true},
+  valuable:{enabled:true,normal:false,magic:false,rare:true,unique:true,divine:true,corrupt:true,currency:true},
+  rare:{enabled:true,normal:false,magic:false,rare:true,unique:true,divine:true,corrupt:true,currency:false},
+  classic:{enabled:true,normal:false,magic:true,rare:true,unique:true,divine:true,corrupt:true,currency:true}
+ };
+ LF={...FILTER_DEFAULT,...presets[p]};saveLootFilter();openLootFilter();
+}
+function resetLootFilter(){LF={...FILTER_DEFAULT};saveLootFilter();openLootFilter()}
+
+
 function backMenu(){saveCur();showSelect()}
 function showSelect(){
  paused=true;S=null;CUR_ID=null;$('dashBtn').style.display='none';
@@ -1135,7 +1257,7 @@ function showSelect(){
   <div class="info"><b>${c.cls}</b><span>Ур. ${c.lvl} · ${LOC[c.zone%4][0]} · Мега: ${(c.state.mega||[]).length}/5</span></div>
   <div style="display:flex;gap:4px"><button onclick="pickChar('${c.id}')">Играть</button><button onclick="delChar('${c.id}')">✕</button></div>
  </div>`).join(''):'<p>Нет изгнанников. Создай первого!</p>';
- show(`<div class="title"><h1>THE EXILES</h1><p>Пепельный изгнанник — выбери героя</p>${list}
+ show(`<div class="title"><h1>THE EXILES</h1><p>Пепельный изгнанник · мрачная ARPG о добыче, камнях и сборках</p>${list}
   <button onclick="showCreate()"><b>+ Создать героя</b><span>Новый изгнанник</span></button></div>`);
 }
 function showCreate(){
@@ -1156,33 +1278,49 @@ function delChar(id){CHARS=CHARS.filter(x=>x.id!==id);saveAll();showSelect()}
 
 // ===== ИНВЕНТАРЬ И КРАФТ =====
 let selCur=null;
-function itemStats(it){
- let a=[];if(it.k&&it.v)a.push((AFFIXES.find(x=>x.k===it.k)||{n:it.k}).n.replace('{v}',it.v));
- if(it.aff)it.aff.forEach(x=>{if(!a.includes(x.n))a.push(x.n)});
- return a.join(' · ');
+function itemAffixes(it){
+ const out=[],seen=new Set();
+ if(it.k&&it.v&&!(it.aff||[]).some(a=>a.k===it.k)){
+  const ax=AFFIXES.find(x=>x.k===it.k);
+  out.push(ax?ax.n.replace('{v}',it.v):(it.k==='wdmg'?'Урон оружия +'+it.v:it.k+' +'+it.v));seen.add(it.k);
+ }
+ (it.aff||[]).forEach(a=>{if(!seen.has(a.k)){out.push(a.n);seen.add(a.k)}});
+ return out;
+}
+function itemStats(it){return itemAffixes(it).join(' · ')}
+function itemPower(it){
+ const weight={wdmg:2.2,dmg:2.1,hp:.32,spd:2.1,crit:2.4,cdr:1.8,aoe:1.0,leech:2.0,armor:2.0};
+ const vals={};
+ if(it.k&&it.v&&!(it.aff||[]).some(a=>a.k===it.k))vals[it.k]=(vals[it.k]||0)+it.v;
+ (it.aff||[]).forEach(a=>vals[a.k]=(vals[a.k]||0)+a.v);
+ return Math.round(Object.entries(vals).reduce((sum,[k,v])=>sum+(weight[k]||.5)*v,0));
 }
 function openInv(){
  if(!S)return;
  const slotName={weapon:'Оружие',armor:'Броня',ring:'Кольцо',amulet:'Амулет'};
  const eqHtml='<div class="eq-grid">'+Object.keys(slotName).map(sl=>{
   const it=S.eq[sl];
-  return `<div class="eq-slot ${it?'rar-'+it.rarity:''}" onclick="${it?`unequip('${sl}')`:''}"><small>${slotName[sl]}</small><b>${it?it.name:'— пусто —'}</b>${it?`<span>${itemStats(it)}</span>`:''}</div>`;
+  return `<div class="eq-slot ${it?'rar-'+it.rarity:''}" onclick="${it?`unequip('${sl}')`:''}"><small>${slotName[sl]}</small><b>${it?it.name:'— пусто —'}</b>${it?`<span>${itemStats(it)}</span><em class="item-power">Сила предмета: ${itemPower(it)}</em>`:''}</div>`;
  }).join('')+'</div>';
  const curs=S.inv.filter(x=>x.type==='currency');
- const curHtml=curs.length?'<div class="cur-row">'+curs.map(c=>`<button class="cur-btn ${selCur===c.ck?'on':''}" onclick="selectCur('${c.ck}')">${c.name} ×${c.stack}</button>`).join('')+'</div>':'<p>Валюты пока нет.</p>';
- const items=S.inv.filter(x=>x.type==='equip');
- const listHtml=items.length?items.map(it=>`<div class="item-card rar-${it.rarity}">
-  <div class="info"><b style="color:${RAR[it.rarity].c}">${it.name}</b><span>${slotName[it.slot]} · ${RAR[it.rarity].n}</span><div class="aff">${itemStats(it)}</div></div>
-  <div style="display:flex;gap:3px">
-   <button onclick="equipItem(${it.id})">Надеть</button>
-   <button onclick="applyCur(${it.id})" ${selCur?'':'disabled'}>Сфера</button>
-   <button onclick="delItem(${it.id})">✕</button>
-  </div></div>`).join(''):'<p>Пусто. Иди убивай мобов!</p>';
- show(`<h2>Изгнанник · Ур. ${S.lvl}</h2>
-  <p>Урон +${Math.round(eqStat('dmg'))}% · HP +${eqStat('hp')} · Крит +${Math.round(eqStat('crit'))}% · КД -${Math.round(eqStat('cdr'))}% · Оружие +${eqStat('wdmg')}</p>
-  <h2>Экипировка (нажми, чтобы снять)</h2>${eqHtml}
-  <h2>Сферы (выбери, затем жми «Сфера» на предмете)</h2>${curHtml}
-  <h2>Инвентарь (${items.length})</h2>${listHtml}
+ const curHtml=curs.length?'<div class="cur-row">'+curs.map(c=>`<button class="cur-btn ${selCur===c.ck?'on':''}" onclick="selectCur('${c.ck}')">${c.name} ×${c.stack}</button>`).join('')+'</div>':'<div class="empty-state">Сфер пока нет. Убивай редких монстров и открывай сундуки.</div>';
+ const rarityOrder={corrupt:6,divine:5,unique:4,rare:3,magic:2,normal:1};
+ const items=S.inv.filter(x=>x.type==='equip').sort((a,b)=>(rarityOrder[b.rarity]||0)-(rarityOrder[a.rarity]||0)||itemPower(b)-itemPower(a));
+ const listHtml=items.length?items.map(it=>{
+  const worn=S.eq[it.slot],delta=worn?itemPower(it)-itemPower(worn):null;
+  const deltaHtml=delta==null?'<div class="item-delta">Слот свободен</div>':`<div class="item-delta ${delta<0?'down':''}">${delta>=0?'+':''}${delta} к силе относительно надетого</div>`;
+  const affHtml=itemAffixes(it).map(a=>`<div class="mod-line">✦ ${a}</div>`).join('');
+  return `<div class="item-card rar-${it.rarity}">
+   <div class="info"><b style="color:${RAR[it.rarity].c}">${it.name}</b><span>${slotName[it.slot]} · ${RAR[it.rarity].n}</span><em class="item-power">Сила предмета: ${itemPower(it)}</em>${deltaHtml}<div class="aff">${affHtml}</div></div>
+   <div style="display:flex;flex-direction:column;gap:5px"><button onclick="equipItem(${it.id})">Надеть</button><button onclick="applyCur(${it.id})" ${selCur?'':'disabled'}>Сфера</button><button onclick="delItem(${it.id})">Разобрать</button></div>
+  </div>`;
+ }).join(''):'<div class="empty-state">Инвентарь пуст. Впереди ещё много добычи…</div>';
+ const profile=buildProfile();
+ show(`<div class="panel-head"><h1>СУМКА ИЗГНАННИКА</h1><p>${profile.title} · Ур. ${S.lvl}</p></div>
+  <div class="stat-card"><div class="stat-chips"><span class="stat-chip">Урон +${Math.round(eqStat('dmg'))}%</span><span class="stat-chip">HP +${eqStat('hp')}</span><span class="stat-chip">Крит +${Math.round(eqStat('crit'))}%</span><span class="stat-chip">КД -${Math.round(eqStat('cdr'))}%</span><span class="stat-chip">Оружие +${eqStat('wdmg')}</span><span class="stat-chip">Броня ${Math.round(eqStat('armor'))}%</span></div></div>
+  <h2>Экипировка <span class="filter-state">4 слота</span></h2>${eqHtml}
+  <h2>Сферы и ремесло</h2><p>Выбери сферу, затем примени её к предмету. Редкие вещи можно перековывать и усиливать.</p>${curHtml}
+  <h2>Найденные предметы <span class="filter-state">${items.length}</span></h2>${listHtml}
   <div class="row">${done()}</div>`);
 }
 function selectCur(ck){selCur=selCur===ck?null:ck;openInv()}
@@ -1231,10 +1369,30 @@ function applyCur(id){
  say('Применено: '+CURRENCIES[ck].n);saveCur();openInv();
 }
 
+
+function buildProfile(){
+ const ids=S.gems.filter(gm=>gm&&gm.s).map(gm=>gm.s);
+ const supports=S.gems.reduce((n,gm)=>n+(gm&&gm.sup?gm.sup.length:0),0);
+ let title='Пепельный изгнанник',desc='Собери связку активного камня и поддержек, чтобы создать свой стиль боя.';
+ if(ids.includes('storm')&&ids.includes('frost')){title='Грозовой некромант';desc='Цепная молния и ледяная волна контролируют группу врагов.'}
+ else if(ids.includes('ember')){title='Пиромант пепла';desc='Огненные снаряды усиливаются уроном, скоростью каста и вампиризмом.'}
+ else if(ids.includes('blade')){title='Кровавый берсерк';desc='Ближний бой, критические удары и восстановление здоровья за нанесённый урон.'}
+ else if(ids.includes('thorn')){title='Костяной стрелок';desc='Зональный обстрел и усиление области поражения.'}
+ else if(ids.includes('storm')){title='Повелитель бури';desc='Цепные разряды поражают нескольких противников по цепочке.'}
+ const tags=[];
+ if(eqStat('crit')>0||stat(2)>0)tags.push('Крит '+Math.round(eqStat('crit')+stat(2)*100)+'%');
+ if(eqStat('leech')>0||hasMega('blood'))tags.push('Вампиризм');
+ if(eqStat('aoe')>0||hasMega('res'))tags.push('Область');
+ if(supports)tags.push('Поддержек: '+supports);
+ return {title,desc,tags};
+}
+
 // ===== КАМНИ И ДРЕВО =====
 function openGems(){
  if(!S)return;
- show('<h2>Камни умений</h2><p>Три ячейки, до 2 камней поддержки в каждой.</p>'+
+ const bp=buildProfile();
+ const buildCard=`<div class="build-card"><span class="build-kicker">Архетип сборки · ${S.cls} · уровень ${S.lvl}</span><strong>${bp.title}</strong><p>${bp.desc}</p><div class="stat-chips">${bp.tags.length?bp.tags.map(t=>`<span class="stat-chip">${t}</span>`).join(''):'<span class="stat-chip">Выбери камни и поддержки</span>'}</div></div>`;
+ show(buildCard+'<h2>Камни умений</h2><p>Три ячейки, до 2 камней поддержки в каждой. Поддержки меняют поведение умения.</p>'+
  S.gems.map((gm,i)=>`<h2>Ячейка ${i+1}</h2><div class="row">`+
   Object.entries(SK).map(([k,s])=>btn(s.n+(s.l>S.lvl?` (ур.${s.l})`:''),`setSk(${i},'${k}')`,gm.s===k,s.l>S.lvl)).join('')+
   '</div><div class="row">'+Object.entries(SUP).map(([k,s])=>btn(s.n+(s.l>S.lvl?` (ур.${s.l})`:''),`setSup(${i},'${k}')`,gm.sup.includes(k),s.l>S.lvl)).join('')+'</div>').join('')+done());
