@@ -559,7 +559,7 @@ const THEMES={
   climb:{base:'#171018',acc:'#7a5a9c',dark:'#221626',wall:'#1e1420',wall2:'#150e17'},
   prison:{base:'#111214',acc:'#6a7a8c',dark:'#191b1f',wall:'#1a1d21',wall2:'#121417'},
   cavern:{base:'#120d1a',acc:'#8460b2',dark:'#1d142b',wall:'#1a1226',wall2:'#120c1b'},
-  town:{base:'#1a1712',acc:'#a08050',dark:'#241d14',wall:'#201a12',wall2:'#17120c'}
+  town:{base:'#292b29',acc:'#8f7658',dark:'#1d201f',wall:'#34332d',wall2:'#1a1c1c'}
 };
 const MOBS={
   drowned:{n:'Drowned',spr:'zombie',hp:78,dmg:9,xp:20,gold:5,tint:'#4a7a8a',ai:'shambler',v:31},
@@ -804,14 +804,41 @@ function genWorld(z){
     goal = {x:ex, y:ey, portalActive:true};
     props.push({x:ex, y:ey, portal:true});
   }
-  // Город: сундук + торговец
+  // Lioneye's Watch: отдельная каменная площадь у моря, а не случайная тропа.
   if(z.town){
-    chests.push({x:sx+40,y:sy-40,open:false});
-    vendors.push({x:sx-40,y:sy-40});
-    // Живые жители Заставы: стоят рядом с костром и дают контекст к заданиям Акта I.
-    props.push({x:sx+18,y:sy-72,npc:'tarkleigh'});
-    props.push({x:sx+82,y:sy-12,npc:'nessa'});
-    props.push({x:sx-78,y:sy+18,npc:'bestel'});
+    map.clear();props=[];chests=[];vendors=[];mobs=[];drops=[];shots=[];fx=[];pt=[];decals=[];dead=[];
+    sx=0;sy=7*T;ex=15*T;ey=-7*T;
+    // Каменный двор с неровным береговым контуром.
+    for(let ti=-14;ti<=14;ti++)for(let tj=-11;tj<=10;tj++){
+      const ellipse=(ti*ti)/(14*14)+(tj*tj)/(11*11);
+      if(ellipse<1.02|| (ti>10&&tj<-2&&tj>-10) || (ti<-11&&tj>-5&&tj<4))map.add(ti+','+tj);
+    }
+    // Пристань слева и подъём к выходу на побережье справа.
+    for(let ti=-17;ti<=-11;ti++)for(let tj=-5;tj<=3;tj++)if(ti*ti/300+tj*tj/85<1.4)map.add(ti+','+tj);
+    for(let ti=9;ti<=16;ti++)for(let tj=-10;tj<=-4;tj++)map.add(ti+','+tj);
+
+    // Палатки, костры и хозяйственные постройки лагеря выживших.
+    props.push({x:-8*T,y:-7*T,townProp:'tent',variant:0});
+    props.push({x:-3*T,y:-8*T,townProp:'tent',variant:1});
+    props.push({x:2*T,y:-8*T,townProp:'tent',variant:2});
+    props.push({x:-7*T,y:-1*T,townProp:'stash'});
+    props.push({x:5*T,y:-4*T,townProp:'noticeboard'});
+    props.push({x:10*T,y:-5*T,townProp:'stairs'});
+    props.push({x:11*T,y:1*T,townProp:'barricade'});
+    props.push({x:-14*T,y:-2*T,townProp:'dock'});
+    props.push({x:-15*T,y:-6*T,townProp:'wreck'});
+    props.push({x:7*T,y:4*T,townProp:'crate'});
+    props.push({x:-11*T,y:4*T,townProp:'banner'});
+    props.push({x:-8*T,y:-5*T,fire:true});
+    props.push({x:0,y:-1*T,fire:true});
+    props.push({x:10*T,y:-8*T,fire:true});
+
+    // NPC стоят в разных частях площади, как в первом лагере PoE.
+    props.push({x:-5*T,y:-1*T,npc:'nessa'});
+    props.push({x:5*T,y:-3*T,npc:'bestel'});
+    props.push({x:10*T,y:2*T,npc:'tarkleigh',lift:3});
+    // Торговый прилавок — отдельная интерактивная точка, он не открывается от сближения.
+    vendors.push({x:-10*T,y:-1*T});
   }
   // Береговые обломки, водоросли и кости — декор первой локации Акта I.
   if(z.id==='twilight'){
@@ -1468,11 +1495,13 @@ function draw(){
   const ox=Math.round(VW/2-camX+(Math.random()-.5)*shake);
   const oy=Math.round(VH/2-camY+(Math.random()-.5)*shake);
 
-  if(S.zone==='twilight'){
+  if(S.zone==='twilight'||S.zone==='watch'){
     const sea=g.createLinearGradient(0,0,0,VH);
-    sea.addColorStop(0,'#101d24');sea.addColorStop(.42,'#172a30');sea.addColorStop(1,'#080e13');
+    sea.addColorStop(0,S.zone==='watch'?'#17232a':'#101d24');
+    sea.addColorStop(.48,S.zone==='watch'?'#202a2d':'#172a30');
+    sea.addColorStop(1,'#080e13');
     g.fillStyle=sea;g.fillRect(0,0,VW,VH);
-    g.save();g.globalAlpha=.24;g.lineWidth=1;
+    g.save();g.globalAlpha=S.zone==='watch'?.14:.24;g.lineWidth=1;
     for(let n=0;n<18;n++){
       const yy=((n*31+now*7)%(VH+20))-10;
       const xx=(n*47+Math.sin(now*.7+n)*18)%VW;
