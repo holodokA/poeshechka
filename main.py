@@ -1,0 +1,305 @@
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+import time, random, uuid
+from pathlib import Path
+
+app = FastAPI()
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"], allow_methods=["*"], allow_headers=["*"],
+)
+
+# ============ КЛАССЫ ============
+CLASSES = {
+    "marauder": {"name": "Marauder", "title": "Дикарь", "color": "#c0392b",
+                 "str": 16, "agi": 8, "int": 6, "vit": 14, "hp": 140, "mana": 40,
+                 "start_gems": ["cleave", "lightning_strike"]},
+    "ranger":   {"name": "Ranger", "title": "Рейнджер", "color": "#27ae60",
+                 "str": 8, "agi": 16, "int": 10, "vit": 10, "hp": 110, "mana": 60,
+                 "start_gems": ["rain_of_arrows", "lightning_strike"]},
+    "witch":    {"name": "Witch", "title": "Ведьма", "color": "#8e44ad",
+                 "str": 6, "agi": 8, "int": 18, "vit": 8, "hp": 100, "mana": 90,
+                 "start_gems": ["fireball", "ice_nova", "summon_zombie"]},
+    "templar":  {"name": "Templar", "title": "Тамплиер", "color": "#f1c40f",
+                 "str": 12, "agi": 10, "int": 12, "vit": 12, "hp": 125, "mana": 65,
+                 "start_gems": ["cleave", "fireball"]},
+}
+
+# ============ КАМНИ УМЕНИЙ ============
+SKILLS = {
+    "cleave": {"name": "Cleave", "color": "#c0392b", "icon": "⚔️",
+               "base": 18, "scale": "str", "coef": 2.2, "cd": 2.0, "mana": 0},
+    "fireball": {"name": "Fireball", "color": "#e67e22", "icon": "🔥",
+                 "base": 22, "scale": "int", "coef": 2.5, "cd": 3.0, "mana": 8},
+    "ice_nova": {"name": "Ice Nova", "color": "#3498db", "icon": "❄️",
+                 "base": 15, "scale": "int", "coef": 1.8, "cd": 2.5, "mana": 6},
+    "lightning_strike": {"name": "Lightning Strike", "color": "#f1c40f", "icon": "⚡",
+                         "base": 20, "scale": "agi", "coef": 2.0, "cd": 1.5, "mana": 4},
+    "rain_of_arrows": {"name": "Rain of Arrows", "color": "#8e44ad", "icon": "🏹",
+                       "base": 16, "scale": "agi", "coef": 2.3, "cd": 2.2, "mana": 5},
+    "summon_zombie": {"name": "Summon Zombie", "color": "#27ae60", "icon": "🧟",
+                      "base": 14, "scale": "int", "coef": 2.0, "cd": 3.5, "mana": 10},
+}
+
+# ============ ЗОНЫ АКТА 1 ============
+ZONES = [
+    {"id": "coast", "name": "The Coast", "act": 1, "order": 1, "min_level": 1, "theme": "coast",
+     "mobs": [
+         {"name": "Drowned Zombie", "shape": "zombie", "hp_max": 65, "damage": 4, "xp": 20, "gold": 7},
+         {"name": "Beach Crab", "shape": "crab", "hp_max": 55, "damage": 3, "xp": 16, "gold": 5},
+     ]},
+    {"id": "mud_flats", "name": "The Mud Flats", "act": 1, "order": 2, "min_level": 3, "theme": "mud",
+     "mobs": [
+         {"name": "Rotting Skeleton", "shape": "skeleton", "hp_max": 95, "damage": 6, "xp": 28, "gold": 10},
+         {"name": "Mud Worm", "shape": "worm", "hp_max": 115, "damage": 7, "xp": 34, "gold": 12},
+     ]},
+    {"id": "ledge", "name": "The Ledge", "act": 1, "order": 3, "min_level": 6, "theme": "ledge",
+     "mobs": [
+         {"name": "Bone Archer", "shape": "archer", "hp_max": 135, "damage": 9, "xp": 45, "gold": 15},
+         {"name": "Burning Zombie", "shape": "burning", "hp_max": 165, "damage": 11, "xp": 52, "gold": 18},
+     ]},
+    {"id": "cavern", "name": "The Cavern of Wrath", "act": 1, "order": 4, "min_level": 10, "theme": "cavern",
+     "mobs": [
+         {"name": "Deep One", "shape": "deepone", "hp_max": 210, "damage": 13, "xp": 70, "gold": 25},
+         {"name": "Warden of the Deep", "shape": "warden", "hp_max": 280, "damage": 16, "xp": 100, "gold": 40},
+     ]},
+]
+
+def get_zone(zone_id):
+    return next((z for z in ZONES if z["id"] == zone_id), ZONES[0])
+
+def spawn_mob(zone_id):
+    z = get_zone(zone_id)
+    t = random.choice(z["mobs"])
+    return {**t, "hp": t["hp_max"], "respawn_at": 0}
+
+# ============ ДЕРЕВО ПАССИВОК ============
+PASSIVE_TREE = [
+    {"id": "str1", "name": "Мощь", "stat": "str", "val": 5, "req_lvl": 1, "pos": [1, 0]},
+    {"id": "str2", "name": "Ярость", "stat": "str", "val": 8, "req_lvl": 3, "pos": [2, 0]},
+    {"id": "str3", "name": "Титан", "stat": "str", "val": 12, "req_lvl": 6, "pos": [3, 0]},
+    {"id": "agi1", "name": "Ловкость", "stat": "agi", "val": 5, "req_lvl": 1, "pos": [1, 1]},
+    {"id": "agi2", "name": "Точность", "stat": "agi", "val": 8, "req_lvl": 3, "pos": [2, 1]},
+    {"id": "agi3", "name": "Тень", "stat": "agi", "val": 12, "req_lvl": 6, "pos": [3, 1]},
+    {"id": "int1", "name": "Интеллект", "stat": "int", "val": 5, "req_lvl": 1, "pos": [1, 2]},
+    {"id": "int2", "name": "Мудрость", "stat": "int", "val": 8, "req_lvl": 3, "pos": [2, 2]},
+    {"id": "int3", "name": "Архимаг", "stat": "int", "val": 12, "req_lvl": 6, "pos": [3, 2]},
+    {"id": "vit1", "name": "Стойкость", "stat": "vit", "val": 6, "req_lvl": 1, "pos": [1, 3]},
+    {"id": "vit2", "name": "Живучесть", "stat": "vit", "val": 10, "req_lvl": 4, "pos": [2, 3]},
+]
+
+# ============ ПЕРСОНАЖИ (в памяти) ============
+CHARACTERS = {}
+CURRENT = {"id": None}
+AUTO_CD = 1.2
+MOB_RESPAWN = 2.5
+
+# 🔥 ФИКС ФРИЗА: раньше было 8*3600 → 115к итераций × 12 персонажей = сервер висел.
+# Теперь максимум 60 секунд догоняем, остальное просто пропускаем.
+MAX_CATCHUP_SECONDS = 60.0
+
+def new_character(name, class_id):
+    c = CLASSES[class_id]
+    cid = str(uuid.uuid4())[:8]
+    ch = {
+        "id": cid, "name": name or c["name"], "class_id": class_id,
+        "class_name": c["name"], "title": c["title"], "color": c["color"],
+        "level": 1, "xp": 0, "xp_next": 100, "gold": 0,
+        "hp": c["hp"], "hp_max": c["hp"],
+        "mana": c["mana"], "mana_max": c["mana"],
+        "str": c["str"], "agi": c["agi"], "int": c["int"], "vit": c["vit"],
+        "passive_points": 0, "passives": [],
+        "zone_id": "coast", "zone": "The Coast",
+        "gems_owned": list(c["start_gems"]),
+        "hotbar": list(c["start_gems"]) + [None] * (4 - len(c["start_gems"])),
+        "gem_cds": {}, "auto_last": 0,
+        "mob": spawn_mob("coast"),
+        "last_tick": time.time(), "created_at": time.time(),
+    }
+    CHARACTERS[cid] = ch
+    return ch
+
+if not CHARACTERS:
+    new_character("Exile the First", "marauder")
+    new_character("Shadow of the Coast", "ranger")
+    new_character("Daughter of Sin", "witch")
+
+def skill_damage(p, sid):
+    s = SKILLS[sid]
+    return int(s["base"] + p[s["scale"]] * s["coef"] + random.randint(0, 4))
+
+def level_up(p):
+    while p["xp"] >= p["xp_next"]:
+        p["xp"] -= p["xp_next"]
+        p["level"] += 1
+        p["xp_next"] = int(p["xp_next"] * 1.45)
+        p["passive_points"] += 1
+        p["hp_max"] += 25; p["mana_max"] += 10
+        p["hp"] = p["hp_max"]; p["mana"] = p["mana_max"]
+
+def run_ticks(p, now):
+    """🔥 ПАТЧ: догоняем максимум 60 секунд, а не 8 часов. Иначе фриз."""
+    mob = p["mob"]
+    last = p["last_tick"]
+    elapsed = min(now - last, MAX_CATCHUP_SECONDS)
+    if elapsed < 0:
+        elapsed = 0
+    steps = int(elapsed / 0.25)
+    t = now - steps * 0.25
+    for _ in range(steps):
+        t += 0.25
+        p["mana"] = min(p["mana_max"], p["mana"] + 2.5 * 0.25)
+        if mob["hp"] <= 0 and t >= mob["respawn_at"]:
+            mob["hp"] = mob["hp_max"]
+        if mob["hp"] > 0:
+            if t - p["auto_last"] >= AUTO_CD:
+                mob["hp"] -= int(4 + p["str"] * 1.2)
+                p["auto_last"] = t
+            for slot, sid in enumerate(p["hotbar"]):
+                if not sid:
+                    continue
+                s = SKILLS[sid]
+                lc = p["gem_cds"].get(str(slot), 0)
+                if t - lc >= s["cd"] and p["mana"] >= s["mana"]:
+                    mob["hp"] -= skill_damage(p, sid)
+                    p["mana"] -= s["mana"]
+                    p["gem_cds"][str(slot)] = t
+                    if mob["hp"] <= 0:
+                        break
+            if mob["hp"] > 0:
+                p["hp"] -= mob["damage"]
+            if mob["hp"] <= 0:
+                p["xp"] += mob["xp"]; p["gold"] += mob["gold"]
+                level_up(p)
+                new_m = spawn_mob(p["zone_id"])
+                p["mob"] = new_m
+                mob = new_m
+                mob["respawn_at"] = t + MOB_RESPAWN
+        if p["hp"] <= 0:
+            p["hp"] = p["hp_max"]
+    p["last_tick"] = now
+
+def public_char(c):
+    return {
+        "id": c["id"], "name": c["name"],
+        "class_id": c["class_id"], "class_name": c["class_name"],
+        "title": c["title"], "color": c["color"],
+        "level": c["level"], "xp": c["xp"], "xp_next": c["xp_next"], "gold": c["gold"],
+        "hp": c["hp"], "hp_max": c["hp_max"],
+        "mana": c["mana"], "mana_max": c["mana_max"],
+        "str": c["str"], "agi": c["agi"], "int": c["int"], "vit": c["vit"],
+        "passive_points": c["passive_points"], "passives": c["passives"],
+        "zone": c["zone"], "zone_id": c["zone_id"],
+        "gems_owned": c["gems_owned"], "hotbar": c["hotbar"], "gem_cds": c["gem_cds"],
+    }
+
+@app.get("/api/characters")
+def list_chars():
+    now = time.time()
+    out = []
+    for cid, c in CHARACTERS.items():
+        run_ticks(c, now)
+        out.append({
+            "id": cid, "name": c["name"], "class_id": c["class_id"],
+            "class_name": c["class_name"], "title": c["title"], "color": c["color"],
+            "level": c["level"], "hp": c["hp"], "hp_max": c["hp_max"],
+            "zone": c["zone"],
+        })
+    return {"characters": out, "current_id": CURRENT["id"]}
+
+class CreateReq(BaseModel):
+    name: str
+    class_id: str
+
+@app.post("/api/characters")
+def create_char(req: CreateReq):
+    if req.class_id not in CLASSES: return {"ok": False, "error": "неизвестный класс"}
+    if len(CHARACTERS) >= 12: return {"ok": False, "error": "максимум 12"}
+    c = new_character(req.name.strip()[:20] or None, req.class_id)
+    return {"ok": True, "id": c["id"]}
+
+@app.post("/api/characters/{cid}/select")
+def select_char(cid: str):
+    if cid not in CHARACTERS: return {"ok": False}
+    CURRENT["id"] = cid
+    return {"ok": True}
+
+@app.delete("/api/characters/{cid}")
+def delete_char(cid: str):
+    if cid in CHARACTERS:
+        del CHARACTERS[cid]
+        if CURRENT["id"] == cid: CURRENT["id"] = None
+    return {"ok": True}
+
+@app.get("/api/state")
+def get_state():
+    cid = CURRENT["id"]
+    if not cid or cid not in CHARACTERS: return {"error": "no_character"}
+    c = CHARACTERS[cid]
+    now = time.time()
+    run_ticks(c, now)
+    return {
+        "player": public_char(c), "mob": c["mob"],
+        "skills_meta": SKILLS, "passive_tree": PASSIVE_TREE,
+        "zones": ZONES, "zone_id": c["zone_id"], "server_time": now,
+    }
+
+class HotbarReq(BaseModel):
+    slot: int
+    skill_id: str | None
+
+@app.post("/api/hotbar")
+def set_hotbar(req: HotbarReq):
+    cid = CURRENT["id"]
+    if not cid: return {"ok": False}
+    p = CHARACTERS[cid]
+    if req.slot < 0 or req.slot > 3: return {"ok": False}
+    if req.skill_id and req.skill_id not in SKILLS: return {"ok": False}
+    p["hotbar"][req.slot] = req.skill_id
+    p["gem_cds"][str(req.slot)] = 0
+    return {"ok": True}
+
+class PassiveReq(BaseModel):
+    node_id: str
+
+@app.post("/api/passive")
+def take_passive(req: PassiveReq):
+    cid = CURRENT["id"]
+    if not cid: return {"ok": False}
+    p = CHARACTERS[cid]
+    if p["passive_points"] <= 0: return {"ok": False, "error": "нет очков"}
+    node = next((n for n in PASSIVE_TREE if n["id"] == req.node_id), None)
+    if not node: return {"ok": False}
+    if req.node_id in p["passives"]: return {"ok": False}
+    if p["level"] < node["req_lvl"]: return {"ok": False, "error": "мало уровня"}
+    p["passives"].append(req.node_id)
+    p["passive_points"] -= 1
+    p[node["stat"]] = p.get(node["stat"], 0) + node["val"]
+    if node["stat"] == "vit":
+        p["hp_max"] += node["val"] * 2; p["hp"] += node["val"] * 2
+    return {"ok": True}
+
+class ZoneReq(BaseModel):
+    zone_id: str
+
+@app.post("/api/zone")
+def change_zone(req: ZoneReq):
+    cid = CURRENT["id"]
+    if not cid: return {"ok": False}
+    p = CHARACTERS[cid]
+    z = get_zone(req.zone_id)
+    if p["level"] < z["min_level"]:
+        return {"ok": False, "error": f"Нужен уровень {z['min_level']}"}
+    p["zone_id"] = z["id"]; p["zone"] = z["name"]
+    p["mob"] = spawn_mob(z["id"])
+    return {"ok": True}
+
+@app.get("/api/classes")
+def get_classes():
+    return {"classes": CLASSES}
+
+BASE_DIR = Path(__file__).resolve().parent
+FRONTEND_DIR = BASE_DIR / "frontend"
+app.mount("/", StaticFiles(directory=str(FRONTEND_DIR), html=True), name="static")
