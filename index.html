@@ -771,7 +771,7 @@ function normState(st){
   if(!Array.isArray(st.flasks))st.flasks=DEFAULT_FLASK_SLOTS.map(id=>FLASK_MAP[id].ch);
   st.flasks=st.flasks.slice(0,FLASK_SLOT_COUNT);
   while(st.flasks.length<FLASK_SLOT_COUNT)st.flasks.push(FLASK_MAP[st.flaskSlots[st.flasks.length]].ch);
-  for(let i=0;i<FLASK_SLOT_COUNT;i++)st.flasks[i]=clamp(Number(st.flasks[i])||0,0,FLASK_MAP[st.flaskSlots[i]].max);
+  for(let i=0;i<FLASK_SLOT_COUNT;i++)st.flasks[i]=Math.round(clamp(Number(st.flasks[i])||0,0,FLASK_MAP[st.flaskSlots[i]].max));
   if(typeof st.autoLifeFlask!=='boolean')st.autoLifeFlask=true;
   st.wp=st.wp||{};st.quests=st.quests||{};st.qpts=st.qpts||0;
   for(const id of ['q0','q1'])if(!st.quests[id])st.quests[id]={accepted:true};
@@ -1042,6 +1042,7 @@ function resetToTown(){
   // В Актах I–V опыт за смерть не снимается. Наказание здесь — потерянное время и возврат в город.
   ensureP();
   P.hp=maxHp();P.mana=maxMana();
+  P.buffSpd=0;P.buffArm=0;P.buffArmValue=.35;P.buffRes=0;P.buffResT=0;P.buffResElement=null;
   for(let i=0;i<FLASK_SLOT_COUNT;i++){if(flaskDef(i).k==='hp')S.flasks[i]=Math.round(flaskDef(i).max*.75);}
   enterZone(S.wp.watch?'watch':'twilight');
   saveCur(true);
