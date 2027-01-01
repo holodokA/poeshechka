@@ -542,7 +542,7 @@ const ZONES={
   coast:{n:'Побережье',theme:'coast',tier:1,wp:true,steps:46,mobs:['drowned','cannibal','sand_spitter','crab'],boss:null},
   mud:{n:'Илистые низины',theme:'mud',tier:2,wp:true,steps:50,mobs:['rhoa','crab','sand_spitter'],boss:null},
   tidal:{n:'Прибрежный остров',theme:'coast',tier:2,wp:true,steps:42,mobs:['crab','drowned','sand_spitter'],boss:{n:'Хейлрейк, Отморозок',hp:390,dmg:16},nextZone:'coast'},
-  fetid:{n:'Смрадная заводь',theme:'mud',tier:3,wp:true,steps:42,mobs:['zombie','necromancer','goatman'],boss:{n:'Кадаврус Осквернитель',hp:560,dmg:19},nextZone:'mud'},
+  fetid:{n:'Смрадная заводь',theme:'mud',tier:3,wp:true,steps:42,mobs:['zombie','necromancer','goatman'],boss:null,nextZone:'mud'},
   submerged:{n:'Сырой проход',theme:'coast',tier:3,wp:true,steps:50,mobs:['deep','crab','siren_daughter'],boss:null},
   flooded:{n:'Залитые глубины',theme:'cavern',tier:4,wp:true,steps:44,mobs:['deep','crab','sea_witch'],boss:{n:'Древний обитатель глубин',hp:680,dmg:21}},
   ledge:{n:'Утёс',theme:'ledge',tier:4,wp:true,steps:52,mobs:['goatman','goatman_shaman','archer'],boss:null},
@@ -627,16 +627,16 @@ const QUESTS=[
   {id:'q5',n:'Заключённый в клетке',d:'Одолеть Брутуса в Нижней тюрьме',type:'boss',target:'prison',rw:{xp:900,pts:1,cur:'chaos'}},
   {id:'q6',n:'Потерпевший кораблекрушение',d:'Победить капитана Фейргрейвса на кладбище кораблей',type:'boss',target:'graveyard',rw:{xp:1100,pts:1}},
   {id:'q7',n:'Песнь сирены',d:'Победить Мервейл в Пещере Гнева',type:'boss',target:'cavern',rw:{xp:1700,pts:2,cur:'exalt'}},
-  {id:'q8',n:'Грязная работа',d:'Найти и победить хранителя Смрадной заводи',type:'boss',target:'fetid',rw:{xp:420,pts:1}}
+  {id:'q8',n:'Грязная работа',d:'Зачистить Смрадную заводь от тварей',type:'clear',target:'fetid',rw:{xp:420,pts:1}}
 ];
 
-/* ---- Фляги: ТОЛЬКО 2 ---- */
+/* ---- Пояс из пяти фляг ---- */
 const FLASKS=[
-  {n:'Большая фляга жизни',c:'#c0392b',k:'hp',heal:.5,ch:3,max:3},
-  {n:'Большая фляга маны',c:'#2c6eb8',k:'mp',heal:1,ch:3,max:3},
-  {n:'Фляга быстроты',c:'#d0aa45',k:'spd',dur:4,ch:2,max:2},
-  {n:'Гранитная фляга',c:'#9a8f7a',k:'arm',dur:4,ch:2,max:2},
-  {n:'Малая фляга жизни',c:'#8d292b',k:'hp',heal:.3,ch:3,max:3}
+  {n:'Большая фляга жизни',short:'Жизнь',c:'#c0392b',k:'hp',heal:.5,ch:3,max:3},
+  {n:'Большая фляга маны',short:'Мана',c:'#2c6eb8',k:'mp',heal:1,ch:3,max:3},
+  {n:'Фляга быстроты',short:'Быстрота',c:'#d0aa45',k:'spd',dur:4,ch:2,max:2},
+  {n:'Гранитная фляга',short:'Броня',c:'#9a8f7a',k:'arm',dur:4,ch:2,max:2},
+  {n:'Малая фляга жизни',short:'Малая жизнь',c:'#8d292b',k:'hp',heal:.3,ch:3,max:3}
 ];
 
 /* ============ СОХРАНЕНИЕ ============ */
@@ -1225,7 +1225,7 @@ function useFlask(i){
   else if(f.k==='spd')P.buffSpd=f.dur;
   else if(f.k==='arm')P.buffArm=f.dur;
   S.flasks[i]--;sfx('flask');
-  fx.push({x:P.x,y:P.y-16,t:.6,txt:f.n.split(' ')[0],c:f.c});
+  fx.push({x:P.x,y:P.y-16,t:.6,txt:f.short||f.n,c:f.c});
 }
 
 /* ============ СУПЕР ============ */
@@ -1406,6 +1406,7 @@ function update(dt){
   dead=dead.filter(d=>d.t>0);
   shake=Math.max(0,shake-dt*16);
   mobs=mobs.filter(m=>m.hp>0);
+  if(S.zone==='fetid'&&S.quests.q8?.accepted&&!S.quests.q8?.done&&mobs.length===0)checkQuest('clear','fetid');
   msgT-=dt;
 
   // Переход через портал
@@ -2149,8 +2150,8 @@ function drawHUD(now){
     g.lineTo(cx+9,fl.y+15);g.lineTo(cx+5,neck);g.stroke();
     g.fillStyle='#d9bf85';g.fillRect(cx-11,fl.y+17,2,9);g.fillRect(cx+9,fl.y+17,2,9);
     g.fillStyle='#080605';g.fillRect(fl.x+fl.w-10,fl.y+fl.h-10,9,8);
-    g.font='700 8px "Pixelify Sans",serif';g.textAlign='center';g.textBaseline='middle';
-    g.fillStyle=have>0?'#fff0c8':'#8a7760';g.fillText(String(have),cx,fl.y+fl.h-6);
+    g.font='700 7px "Pixelify Sans",serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#d9bf85';g.fillText(String(i+1),cx,fl.y-2);
+    g.font='700 8px "Pixelify Sans",serif';g.fillStyle=have>0?'#fff0c8':'#8a7760';g.fillText(String(have),cx,fl.y+fl.h-6);
   }
 
   if(skillTipSlot>=0&&performance.now()<skillTipUntil){const gm=skillTipSlot===5?(S.super?{k:'super_ash',lv:S.super.lv||1}:null):S.gems[skillTipSlot];if(gm&&gm.k){const G=GEMS[gm.k],tw=Math.min(204,VW-24),th=43,tx=VW/2-tw/2,ty=VH-ORB_R*2-58;g.fillStyle='rgba(7,7,7,.94)';g.fillRect(tx,ty,tw,th);g.strokeStyle=G.c;g.lineWidth=1.2;g.strokeRect(tx+.5,ty+.5,tw-1,th-1);g.font='700 9px "Inter",Arial,sans-serif';g.textAlign='left';g.textBaseline='top';g.fillStyle=G.c;g.fillText(G.n+' · ур. '+(gm.lv||1),tx+7,ty+5);g.font='8px "Inter",Arial,sans-serif';g.fillStyle='#e4dac7';g.fillText(gemDescription(gm.k),tx+7,ty+19,tw-14);g.fillStyle='#9e9078';const left=skillTipSlot===5?superCd:gcd[skillTipSlot];g.fillText('МАНА '+G.mana+' · '+(left>0?'ОСТАЛОСЬ КД '+left.toFixed(1)+' c':'КД '+G.cd.toFixed(1)+' c'),tx+7,ty+31,tw-14);}}
