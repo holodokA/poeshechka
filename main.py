@@ -3,8 +3,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel
-import time, random, uuid
+import time, random, uuid, json, os, threading
 from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent
+STATE_FILE = Path(os.environ.get('POESHECHKA_STATE_FILE', str(BASE_DIR / 'poeshechka_state.json')))
+STATE_LOCK = threading.RLock()
 
 app = FastAPI()
 app.add_middleware(
@@ -68,12 +72,12 @@ ZONES = [
 ]
 
 def get_zone(zone_id):
-    return next((z for z in ZONES if z["id"] == zone_id), ZONES[0])
+    return next((z for z in ZONES if z["id"] == zone_id), None)
 
 def spawn_mob(zone_id):
     z = get_zone(zone_id)
-    if not z["mobs"]:
-        return {"name": "—", "hp": 1, "hp_max": 1, "damage": 0, "xp": 0, "gold": 0, "respawn_at": 0}
+    if not z or not z["mobs"]:
+        return None
     t = random.choice(z["mobs"])
     return {**t, "hp": t["hp_max"], "respawn_at": 0}
 
@@ -93,6 +97,35 @@ PASSIVE_TREE = [
 
 CHARACTERS = {}
 CURRENT = {"id": None}
+STATE_LOCK = threading.RLock()
+
+def load_state():
+    try:
+        if not STATE_FILE.exists():
+            return
+        saved = json.loads(STATE_FILE.read_text(encoding="utf-8"))
+        characters = saved.get("characters", {})
+        if isinstance(characters, dict):
+            CHARACTERS.update(characters)
+        current_id = saved.get("current_id")
+        CURRENT["id"] = current_id if current_id in CHARACTERS else None
+    except (OSError, ValueError, TypeError, AttributeError):
+        # Повреждённое или недоступное сохранение не должно мешать запуску сервера.
+        CHARACTERS.clear()
+        CURRENT["id"] = None
+
+def save_state():
+    try:
+        with STATE_LOCK:
+            STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
+            tmp = STATE_FILE.with_suffix(STATE_FILE.suffix + ".tmp")
+            payload = {"characters": CHARACTERS, "current_id": CURRENT["id"]}
+            tmp.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+            tmp.replace(STATE_FILE)
+        return True
+    except OSError:
+        return False
+
 AUTO_CD = 1.2
 MOB_RESPAWN = 2.5
 MAX_CATCHUP_SECONDS = 30.0
@@ -118,10 +151,14 @@ def new_character(name, class_id):
     CHARACTERS[cid] = ch
     return ch
 
+load_state()
 if not CHARACTERS:
     new_character("Exile the First", "marauder")
     new_character("Shadow of the Coast", "ranger")
     new_character("Daughter of Sin", "witch")
+if CURRENT["id"] not in CHARACTERS:
+    CURRENT["id"] = next(iter(CHARACTERS), None)
+save_state()
 
 def skill_damage(p, sid):
     s = SKILLS[sid]
@@ -139,11 +176,16 @@ def level_up(p):
         p["mana"] = p["mana_max"]
 
 def run_ticks(p, now):
-    mob = p["mob"]
+    mob = p.get("mob")
     last = p["last_tick"]
     elapsed = min(max(0.0, now - last), MAX_CATCHUP_SECONDS)
     steps = int(elapsed / 0.25)
     t = now - steps * 0.25
+    if mob is None:
+        for _ in range(steps):
+            p["mana"] = min(p["mana_max"], p["mana"] + 2.5 * 0.25)
+        p["last_tick"] = now
+        return
     for _ in range(steps):
         t += 0.25
         p["mana"] = min(p["mana_max"], p["mana"] + 2.5 * 0.25)
@@ -173,7 +215,10 @@ def run_ticks(p, now):
                 new_m = spawn_mob(p["zone_id"])
                 p["mob"] = new_m
                 mob = new_m
-                mob["respawn_at"] = t + MOB_RESPAWN
+                if mob is not None:
+                    # Новая цель появляется после короткой паузы, а не бьёт игрока в тот же тик.
+                    mob["hp"] = 0
+                    mob["respawn_at"] = t + MOB_RESPAWN
         if p["hp"] <= 0:
             p["hp"] = p["hp_max"]
     p["last_tick"] = now
@@ -200,16 +245,18 @@ async def health():
 async def list_chars():
     now = time.time()
     def _work():
-        out = []
-        for cid, c in CHARACTERS.items():
-            run_ticks(c, now)
-            out.append({
-                "id": cid, "name": c["name"], "class_id": c["class_id"],
-                "class_name": c["class_name"], "title": c["title"], "color": c["color"],
-                "level": c["level"], "hp": c["hp"], "hp_max": c["hp_max"],
-                "zone": c["zone"],
-            })
-        return {"characters": out, "current_id": CURRENT["id"]}
+        with STATE_LOCK:
+            out = []
+            for cid, c in CHARACTERS.items():
+                run_ticks(c, now)
+                out.append({
+                    "id": cid, "name": c["name"], "class_id": c["class_id"],
+                    "class_name": c["class_name"], "title": c["title"], "color": c["color"],
+                    "level": c["level"], "hp": c["hp"], "hp_max": c["hp_max"],
+                    "zone": c["zone"],
+                })
+            save_state()
+            return {"characters": out, "current_id": CURRENT["id"]}
     return await run_in_threadpool(_work)
 
 class CreateReq(BaseModel):
@@ -218,42 +265,56 @@ class CreateReq(BaseModel):
 
 @app.post("/api/characters")
 async def create_char(req: CreateReq):
-    if req.class_id not in CLASSES:
-        return {"ok": False, "error": "неизвестный класс"}
-    if len(CHARACTERS) >= 12:
-        return {"ok": False, "error": "максимум 12"}
-    c = new_character(req.name.strip()[:20] or None, req.class_id)
-    return {"ok": True, "id": c["id"]}
+    with STATE_LOCK:
+        if req.class_id not in CLASSES:
+            return {"ok": False, "error": "неизвестный класс"}
+        if len(CHARACTERS) >= 12:
+            return {"ok": False, "error": "максимум 12"}
+        c = new_character((req.name or "").strip()[:20] or None, req.class_id)
+        if CURRENT["id"] is None:
+            CURRENT["id"] = c["id"]
+        save_state()
+        return {"ok": True, "id": c["id"]}
 
 @app.post("/api/characters/{cid}/select")
 async def select_char(cid: str):
-    if cid not in CHARACTERS:
-        return {"ok": False}
-    CURRENT["id"] = cid
-    return {"ok": True}
+    with STATE_LOCK:
+        if cid not in CHARACTERS:
+            return {"ok": False}
+        CURRENT["id"] = cid
+        save_state()
+        return {"ok": True}
 
 @app.delete("/api/characters/{cid}")
 async def delete_char(cid: str):
-    if cid in CHARACTERS:
-        del CHARACTERS[cid]
-        if CURRENT["id"] == cid:
-            CURRENT["id"] = None
-    return {"ok": True}
+    with STATE_LOCK:
+        if cid in CHARACTERS:
+            del CHARACTERS[cid]
+            if CURRENT["id"] == cid:
+                CURRENT["id"] = next(iter(CHARACTERS), None)
+        save_state()
+        return {"ok": True}
 
 @app.get("/api/state")
 async def get_state():
-    cid = CURRENT["id"]
-    if not cid or cid not in CHARACTERS:
-        return {"error": "no_character"}
-    c = CHARACTERS[cid]
+    with STATE_LOCK:
+        cid = CURRENT["id"]
+        if not cid or cid not in CHARACTERS:
+            return {"error": "no_character"}
     now = time.time()
     def _work():
-        run_ticks(c, now)
-        return {
-            "player": public_char(c), "mob": c["mob"],
-            "skills_meta": SKILLS, "passive_tree": PASSIVE_TREE,
-            "zones": ZONES, "zone_id": c["zone_id"], "server_time": now,
-        }
+        with STATE_LOCK:
+            c = CHARACTERS.get(cid)
+            if c is None:
+                return {"error": "no_character"}
+            run_ticks(c, now)
+            result = {
+                "player": public_char(c), "mob": c["mob"],
+                "skills_meta": SKILLS, "passive_tree": PASSIVE_TREE,
+                "zones": ZONES, "zone_id": c["zone_id"], "server_time": now,
+            }
+            save_state()
+            return result
     return await run_in_threadpool(_work)
 
 class HotbarReq(BaseModel):
@@ -262,65 +323,72 @@ class HotbarReq(BaseModel):
 
 @app.post("/api/hotbar")
 async def set_hotbar(req: HotbarReq):
-    cid = CURRENT["id"]
-    if not cid:
-        return {"ok": False}
-    p = CHARACTERS[cid]
-    if req.slot < 0 or req.slot > 3:
-        return {"ok": False}
-    if req.skill_id and req.skill_id not in SKILLS:
-        return {"ok": False}
-    p["hotbar"][req.slot] = req.skill_id
-    p["gem_cds"][str(req.slot)] = 0
-    return {"ok": True}
+    with STATE_LOCK:
+        cid = CURRENT["id"]
+        if not cid or cid not in CHARACTERS:
+            return {"ok": False}
+        p = CHARACTERS[cid]
+        if req.slot < 0 or req.slot > 3:
+            return {"ok": False}
+        if req.skill_id and req.skill_id not in SKILLS:
+            return {"ok": False}
+        p["hotbar"][req.slot] = req.skill_id
+        p["gem_cds"][str(req.slot)] = 0
+        save_state()
+        return {"ok": True}
 
 class PassiveReq(BaseModel):
     node_id: str
 
 @app.post("/api/passive")
 async def take_passive(req: PassiveReq):
-    cid = CURRENT["id"]
-    if not cid:
-        return {"ok": False}
-    p = CHARACTERS[cid]
-    if p["passive_points"] <= 0:
-        return {"ok": False, "error": "нет очков"}
-    node = next((n for n in PASSIVE_TREE if n["id"] == req.node_id), None)
-    if not node or req.node_id in p["passives"]:
-        return {"ok": False}
-    if p["level"] < node["req_lvl"]:
-        return {"ok": False, "error": "мало уровня"}
-    p["passives"].append(req.node_id)
-    p["passive_points"] -= 1
-    p[node["stat"]] = p.get(node["stat"], 0) + node["val"]
-    if node["stat"] == "vit":
-        p["hp_max"] += node["val"] * 2
-        p["hp"] += node["val"] * 2
-    return {"ok": True}
+    with STATE_LOCK:
+        cid = CURRENT["id"]
+        if not cid or cid not in CHARACTERS:
+            return {"ok": False}
+        p = CHARACTERS[cid]
+        if p["passive_points"] <= 0:
+            return {"ok": False, "error": "нет очков"}
+        node = next((n for n in PASSIVE_TREE if n["id"] == req.node_id), None)
+        if not node or req.node_id in p["passives"]:
+            return {"ok": False}
+        if p["level"] < node["req_lvl"]:
+            return {"ok": False, "error": "мало уровня"}
+        p["passives"].append(req.node_id)
+        p["passive_points"] -= 1
+        p[node["stat"]] = p.get(node["stat"], 0) + node["val"]
+        if node["stat"] == "vit":
+            p["hp_max"] += node["val"] * 2
+            p["hp"] += node["val"] * 2
+        save_state()
+        return {"ok": True}
 
 class ZoneReq(BaseModel):
     zone_id: str
 
 @app.post("/api/zone")
 async def change_zone(req: ZoneReq):
-    cid = CURRENT["id"]
-    if not cid:
-        return {"ok": False}
-    p = CHARACTERS[cid]
-    z = get_zone(req.zone_id)
-    if p["level"] < z["min_level"]:
-        return {"ok": False, "error": f"Нужен уровень {z['min_level']}"}
-    p["zone_id"] = z["id"]
-    p["zone"] = z["name"]
-    p["mob"] = spawn_mob(z["id"])
-    return {"ok": True}
+    with STATE_LOCK:
+        cid = CURRENT["id"]
+        if not cid or cid not in CHARACTERS:
+            return {"ok": False}
+        p = CHARACTERS[cid]
+        z = get_zone(req.zone_id)
+        if z is None:
+            return {"ok": False, "error": "неизвестная локация"}
+        if p["level"] < z["min_level"]:
+            return {"ok": False, "error": f"Нужен уровень {z['min_level']}"}
+        p["zone_id"] = z["id"]
+        p["zone"] = z["name"]
+        p["mob"] = spawn_mob(z["id"])
+        save_state()
+        return {"ok": True}
 
 @app.get("/api/classes")
 async def get_classes():
     return {"classes": CLASSES}
 
-BASE_DIR = Path(__file__).resolve().parent
-FRONTEND_DIR = BASE_DIR / "frontend"
+FRONTEND_DIR = Path(os.environ.get("POESHECHKA_FRONTEND_DIR", str(BASE_DIR / "frontend")))
 if not FRONTEND_DIR.exists():
     FRONTEND_DIR = BASE_DIR
 
