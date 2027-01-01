@@ -2535,6 +2535,9 @@ function renderInventory(){
   let h=`<div class="wrap">
     <h1>Инвентарь</h1>
     <div class="row"><button onclick="closePanel()">← Назад в игру</button></div>
+    <h2>Пояс фляг</h2><p>Пять ячеек. Редкие фляги можно экипировать вместо текущих.</p><div class="eq-grid">${Array.from({length:FLASK_SLOT_COUNT},(_,slot)=>{const f=flaskDef(slot);return '<div class="eq-slot" style="--ic:'+f.c+'"><small>Ячейка '+(slot+1)+'</small><b style="color:'+f.c+'">'+esc(f.n)+'</b><span class="empty">Заряды: '+Math.floor(S.flasks[slot]||0)+'/'+f.max+'</span></div>';}).join('')}</div>
+    <h2>Найденные фляги (${S.flaskBag.length})</h2>
+    ${S.pendingFlaskReward?'<div class="item-card"><b>Награда за задание ждёт выбора</b><div class="acts"><button onclick="renderFlaskReward()">Выбрать флягу</button></div></div>':''}${S.flaskBag.length?S.flaskBag.map((fid,i)=>{const f=FLASK_MAP[fid];return '<div class="item-card" style="--ic:'+f.c+'"><div class="top"><div class="item-ico">◉</div><div style="flex:1"><b style="color:'+f.c+'">'+esc(f.n)+'</b><small>'+esc(f.desc||'Редкая фляга · '+f.max+' зарядов')+'</small></div></div><div class="acts">'+Array.from({length:FLASK_SLOT_COUNT},(_,slot)=>'<button onclick="equipFlask('+i+','+slot+')">Надеть · '+(slot+1)+'</button>').join('')+'</div></div>';}).join(''):'<p>Запасных фляг пока нет. Они редко выпадают с сильных врагов и боссов.</p>'}
     <h2>Предметы (${S.inv.length})</h2>`;
   if(!S.inv.length) h+=`<p>Инвентарь пуст</p>`;
   S.inv.forEach((it,i)=>{
@@ -2558,6 +2561,15 @@ function renderInventory(){
   $('panel').innerHTML=h;
   $('panel').style.display='block';
   panelOpen='inv';
+}
+function equipFlask(index,slot){
+  const fid=S.flaskBag[index],next=FLASK_MAP[fid];
+  if(!next||slot<0||slot>=FLASK_SLOT_COUNT)return;
+  const old=S.flaskSlots[slot];
+  S.flaskSlots[slot]=fid;S.flasks[slot]=next.max;
+  S.flaskBag.splice(index,1);
+  if(old&&old!==fid)S.flaskBag.push(old);
+  sfx('equip');saveCur(true);renderInventory();
 }
 function equipFromBag(i){
   const it=S.inv[i]; if(!it)return;
