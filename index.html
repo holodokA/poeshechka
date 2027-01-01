@@ -599,23 +599,54 @@ const ZONE_ORDER=['twilight','watch','coast','mud','submerged','ledge','climb','
 
 /* ---- Дерево пассивок ---- */
 const BRANCHES=[
-  {id:'str',ang:-Math.PI/2,col:'#c0392b',nm:'Сила'},
-  {id:'dex',ang:0,col:'#27ae60',nm:'Ловкость'},
-  {id:'int',ang:Math.PI/2,col:'#8e44ad',nm:'Интеллект'},
-  {id:'vit',ang:Math.PI,col:'#d4a017',nm:'Живучесть'}
+  {id:'str',ang:-Math.PI/2,col:'#c65d46',nm:'Сила'},
+  {id:'war',ang:-Math.PI/6,col:'#bb8650',nm:'Бой'},
+  {id:'dex',ang:Math.PI/6,col:'#65a979',nm:'Ловкость'},
+  {id:'int',ang:Math.PI/2,col:'#769bd3',nm:'Интеллект'},
+  {id:'ele',ang:5*Math.PI/6,col:'#9877c4',nm:'Стихии'},
+  {id:'vit',ang:7*Math.PI/6,col:'#d4b35e',nm:'Живучесть'}
 ];
 const TREE=[
   {id:'str1',b:'str',i:1,stat:'dmg',v:6,n:'Мощь'},{id:'str2',b:'str',i:2,stat:'dmg',v:8,n:'Ярость'},
   {id:'str3',b:'str',i:3,stat:'crit',v:4,n:'Точность'},{id:'str4',b:'str',i:4,stat:'dmg',v:18,n:'Титан',big:true},
+  {id:'str5',b:'str',i:5,stat:'flat',v:7,n:'Тяжёлый хват'},{id:'str6',b:'str',i:6,stat:'armor',v:8,n:'Железная кожа'},
+  {id:'war1',b:'war',i:1,stat:'flat',v:4,n:'Острое лезвие'},{id:'war2',b:'war',i:2,stat:'crit',v:4,n:'Уязвимое место'},
+  {id:'war3',b:'war',i:3,stat:'dmg',v:10,n:'Воин'},{id:'war4',b:'war',i:4,stat:'leech',v:2,n:'Кровавый обет',big:true},
+  {id:'war5',b:'war',i:5,stat:'flat',v:9,n:'Рассечение'},{id:'war6',b:'war',i:6,stat:'dmg',v:14,n:'Палач'},
   {id:'dex1',b:'dex',i:1,stat:'spd',v:4,n:'Ветер'},{id:'dex2',b:'dex',i:2,stat:'crit',v:5,n:'Рок'},
   {id:'dex3',b:'dex',i:3,stat:'spd',v:6,n:'Тень'},{id:'dex4',b:'dex',i:4,stat:'crit',v:12,n:'Палач',big:true},
+  {id:'dex5',b:'dex',i:5,stat:'cdr',v:5,n:'Быстрые руки'},{id:'dex6',b:'dex',i:6,stat:'spd',v:8,n:'Неуловимый'},
   {id:'int1',b:'int',i:1,stat:'mana',v:14,n:'Мудрость'},{id:'int2',b:'int',i:2,stat:'aoe',v:8,n:'Резонанс'},
   {id:'int3',b:'int',i:3,stat:'leech',v:2,n:'Жажда'},{id:'int4',b:'int',i:4,stat:'dmg',v:22,n:'Архимаг',big:true},
+  {id:'int5',b:'int',i:5,stat:'cdr',v:7,n:'Поток маны'},{id:'int6',b:'int',i:6,stat:'mana',v:24,n:'Глубокий источник'},
+  {id:'ele1',b:'ele',i:1,stat:'dmg',v:7,n:'Искра'},{id:'ele2',b:'ele',i:2,stat:'aoe',v:6,n:'Распространение'},
+  {id:'ele3',b:'ele',i:3,stat:'cdr',v:4,n:'Сосредоточение'},{id:'ele4',b:'ele',i:4,stat:'dmg',v:20,n:'Стихийная мощь',big:true},
+  {id:'ele5',b:'ele',i:5,stat:'mana',v:18,n:'Внутренний огонь'},{id:'ele6',b:'ele',i:6,stat:'leech',v:3,n:'Поглощение'},
   {id:'vit1',b:'vit',i:1,stat:'hp',v:18,n:'Стойкость'},{id:'vit2',b:'vit',i:2,stat:'armor',v:6,n:'Камень'},
-  {id:'vit3',b:'vit',i:3,stat:'hp',v:26,n:'Живучесть'},{id:'vit4',b:'vit',i:4,stat:'hp',v:60,n:'Исполин',big:true}
+  {id:'vit3',b:'vit',i:3,stat:'hp',v:26,n:'Живучесть'},{id:'vit4',b:'vit',i:4,stat:'hp',v:60,n:'Исполин',big:true},
+  {id:'vit5',b:'vit',i:5,stat:'armor',v:10,n:'Несокрушимый'},{id:'vit6',b:'vit',i:6,stat:'hp',v:38,n:'Последний рубеж'}
 ];
 const TREE_MAP={};TREE.forEach(n=>TREE_MAP[n.id]=n);
 const TREE_REQ={};TREE.forEach(n=>{TREE_REQ[n.id]=n.i>1?n.b+(n.i-1):null;});
+const TREE_STARTS={
+  marauder:['str1','vit1'],ranger:['dex1','war1'],witch:['int1','ele1'],
+  templar:['vit1','int1'],duelist:['str1','dex1'],shadow:['dex1','int1']
+};
+const TREE_LINKS=[
+  ['str3','war3'],['war5','dex3'],['dex4','int2'],['int4','ele3'],['ele5','vit3'],['vit4','str2'],
+  ['str5','ele1'],['war4','vit2'],['dex5','war2'],['int5','ele4']
+];
+function treeParents(id){
+  const out=[],req=TREE_REQ[id];if(req)out.push(req);
+  for(const [a,b] of TREE_LINKS){if(a===id)out.push(b);else if(b===id)out.push(a);}
+  return out;
+}
+function canTakeNode(id){
+  const n=TREE_MAP[id];if(!n||S.tree.includes(id)||pointsAvail()<=0)return false;
+  const parents=treeParents(id);
+  if(!parents.length)return (TREE_STARTS[S.cls]||TREE_STARTS.marauder).includes(id);
+  return parents.some(p=>S.tree.includes(p));
+}
 
 /* ---- Задания ---- */
 const QUESTS=[
@@ -2841,91 +2872,65 @@ function removeSupport(slot,index){
 /* --- Дерево пассивок --- */
 function renderTree(){
   if(!S){renderCharList();return;}
-  const pts=pointsAvail();
-  // Координаты узлов
-  const cx=200,cy=200;
-  const R1=70,R2=130,R3=190,R4=250;
-  const coords={};
+  const pts=pointsAvail(),cx=310,cy=310;
+  const radii=[0,52,101,150,199,248,292],coords={};
   for(const br of BRANCHES){
-    const arr=[];
-    for(let k=1;k<=4;k++){
-      const r=[0,R1,R2,R3,R4][k];
-      const ang=br.ang;
-      arr.push([cx+Math.cos(ang)*r,cy+Math.sin(ang)*r]);
-    }
-    coords[br.id]=arr;
-  }
-  let svg=`<svg viewBox="0 0 400 400" style="max-width:420px;margin:10px auto;background:radial-gradient(circle at 50% 50%,#1a120b,#0a0805);border:1px solid #4a3622;border-radius:4px">`;
-  // Линии
-  for(const br of BRANCHES){
-    const a=coords[br.id];
-    svg+=`<line x1="${cx}" y1="${cy}" x2="${a[0][0]}" y2="${a[0][1]}" stroke="${br.col}33" stroke-width="2"/>`;
-    for(let k=0;k<3;k++){
-      svg+=`<line x1="${a[k][0]}" y1="${a[k][1]}" x2="${a[k+1][0]}" y2="${a[k+1][1]}" stroke="${br.col}44" stroke-width="2"/>`;
+    coords[br.id]=[];
+    for(let i=1;i<=6;i++){
+      const a=br.ang,r=radii[i];
+      coords[br.id].push([cx+Math.cos(a)*r,cy+Math.sin(a)*r]);
     }
   }
-  // Центр
-  svg+=`<circle cx="${cx}" cy="${cy}" r="14" fill="#2a1f14" stroke="#c9963a" stroke-width="2"/>`;
-  svg+=`<text x="${cx}" y="${cy+4}" text-anchor="middle" font-size="12" fill="#e8c47a">✦</text>`;
-  // Узлы
+  let svg=`<svg viewBox="0 0 620 620" style="max-width:620px;margin:12px auto;background:radial-gradient(circle at 50% 50%,#20170f,#090807 72%);touch-action:pan-y">`;
+  const edge=(a,b,color,width,dash='')=>{const p=TREE_MAP[a],q=TREE_MAP[b];if(!p||!q)return;const x=coords[p.b][p.i-1],y=coords[q.b][q.i-1];svg+=`<line x1="${x[0]}" y1="${x[1]}" x2="${y[0]}" y2="${y[1]}" stroke="${color}" stroke-width="${width}" stroke-dasharray="${dash}"/>`;};
+  for(const br of BRANCHES){
+    const chain=TREE.filter(n=>n.b===br.id).sort((a,b)=>a.i-b.i);
+    const start=TREE_STARTS[S.cls]||TREE_STARTS.marauder;
+    const rootUnlocked=start.includes(chain[0].id)||chain.some(n=>S.tree.includes(n.id));
+    for(let i=0;i<chain.length-1;i++){
+      const a=coords[br.id][chain[i].i-1],b=coords[br.id][chain[i+1].i-1];
+      const active=S.tree.includes(chain[i].id)&&S.tree.includes(chain[i+1].id);
+      svg+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${active?br.col:br.col+'55'}" stroke-width="${active?3:2}"/>`;
+    }
+    const root=coords[br.id][0];
+    svg+=`<line x1="${cx}" y1="${cy}" x2="${root[0]}" y2="${root[1]}" stroke="${rootUnlocked?br.col+'bb':br.col+'33'}" stroke-width="2"/>`;
+  }
+  for(const [a,b] of TREE_LINKS){
+    const active=S.tree.includes(a)&&S.tree.includes(b);
+    edge(a,b,active?'#e4c27a':'#91784e44',active?3:1.6,active?'':'5 5');
+  }
+  svg+=`<circle cx="${cx}" cy="${cy}" r="22" fill="#17110c" stroke="#b48b50" stroke-width="2"/><circle cx="${cx}" cy="${cy}" r="16" fill="#33241a" stroke="#e0c47e"/><text x="${cx}" y="${cy+5}" text-anchor="middle" fill="#f1d89e" font-size="17">✦</text>`;
   for(const n of TREE){
-    const br=BRANCHES.find(b=>b.id===n.b);
-    const pos=coords[n.b][n.i-1];
-    const taken=S.tree.indexOf(n.id)>=0;
-    const reqOk=TREE_REQ[n.id]?S.tree.indexOf(TREE_REQ[n.id])>=0:true;
-    const can=!taken && reqOk && pts>0;
-    const r=n.big?18:12;
-    const fill=taken?br.col:can?br.col+'55':'#1a120e';
-    const stroke=taken?'#fff3d0':(can?'#ffe04d':'#4a3622');
-    svg+=`<circle cx="${pos[0]}" cy="${pos[1]}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="2"
-      style="cursor:${can?'pointer':'default'}" onclick="${can?`takeNode('${n.id}')`:''}"/>`;
-    svg+=`<text x="${pos[0]}" y="${pos[1]+4}" text-anchor="middle" font-size="${n.big?10:8}" fill="#fff" pointer-events="none">${n.n[0]}</text>`;
+    const br=BRANCHES.find(x=>x.id===n.b),p=coords[n.b][n.i-1],taken=S.tree.includes(n.id),can=canTakeNode(n.id);
+    const r=n.big?17:10,fill=taken?br.col:can?br.col+'44':'#0e0b08',stroke=taken?'#fff0c7':can?'#e8c879':'#51412d';
+    svg+=`<g onclick="${can?`takeNode('${n.id}')`:''}" style="cursor:${can?'pointer':'default'}"><circle cx="${p[0]}" cy="${p[1]}" r="${r+3}" fill="none" stroke="${can?'#e8c879':'#000'}" stroke-width="2" opacity="${can?.65:.45}"/><circle cx="${p[0]}" cy="${p[1]}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${n.big?3:1.7}"/><text x="${p[0]}" y="${p[1]+3.5}" text-anchor="middle" fill="${taken?'#fff8df':'#c6b28b'}" font-size="${n.big?10:8}" pointer-events="none">${n.big?'✦':n.n[0]}</text><title>${esc(n.n)} · +${n.v} ${n.stat}</title></g>`;
   }
-  svg+=`</svg>`;
-
-  let h=`<div class="wrap">
-    <h1>Дерево умений</h1>
-    <p>Доступно очков: <b style="color:#ffe04d">${pts}</b></p>
+  svg+='</svg>';
+  const branchText=BRANCHES.map(b=>b.nm).join(' · ');
+  const startText=(TREE_STARTS[S.cls]||TREE_STARTS.marauder).map(id=>TREE_MAP[id].n).join(' и ');
+  let h=`<div class="wrap"><h1>Пассивное древо</h1>
+    <p>Очки: <b style="color:#e8c879">${pts}</b> · изучено: ${S.tree.length}/36</p>
+    <p>Стартовые пути класса: <b>${esc(startText)}</b></p>
     <div class="row"><button onclick="closePanel()">← Назад в игру</button></div>
     ${svg}
-    <h2>Изученные умения (${S.tree.length})</h2>`;
-  if(!S.tree.length) h+=`<p>Пока ничего не изучено. Выбери узел, прочитай его эффект и подтверди вложение очка.</p>`;
-  else {
-    S.tree.forEach(id=>{
-      const n=TREE_MAP[id]; if(!n)return;
-      h+=`<div class="cur-card" style="margin:4px 0">◈ ${n.n} · <span style="color:#ffe04d">+${n.v} ${n.stat}</span></div>`;
-    });
+    <p style="text-align:center;font-size:10px">${esc(branchText)}</p>
+    <h2>Выбранные пассивы</h2>`;
+  if(!S.tree.length)h+='<p>Начни с одной из подсвеченных стартовых точек. Соединённые узлы открывают новые пути; золотые крупные узлы дают более сильный бонус.</p>';
+  for(const id of S.tree){
+    const n=TREE_MAP[id];if(n)h+=`<div class="cur-card" style="margin:4px 0">${esc(n.n)} · <span style="color:#e8c879">+${n.v} ${esc(n.stat)}</span></div>`;
   }
-  h+=`</div>`;
-  if(pendingNode){
-    const n=TREE_MAP[pendingNode];
-    const statNames={dmg:'урон',hp:'здоровье',mana:'мана',crit:'шанс критического удара',spd:'скорость',armor:'броня',cdr:'сокращение перезарядки',leech:'вампиризм',aoe:'радиус области',flat:'плоский урон'};
-    h+=`<div class="item-card" style="border:1px solid #c9963a;margin-top:12px"><h2>Подтвердить умение?</h2><b style="color:#f0d8a4">${esc(n.n)}</b><p>Эффект: +${n.v} ${statNames[n.stat]||n.stat}. Очко будет потрачено после подтверждения.</p><div class="acts"><button onclick="confirmNode()">Подтвердить</button><button onclick="cancelNode()">Отменить</button></div></div>`;
-  }
-  $('panel').innerHTML=h;
-  $('panel').style.display='block';
-  panelOpen='tree';
+  h+='</div>';$('panel').innerHTML=h;$('panel').style.display='block';panelOpen='tree';
 }
 function takeNode(id){
-  const n=TREE_MAP[id]; if(!n)return;
-  if(S.tree.indexOf(id)>=0)return;
-  if(pointsAvail()<=0){sfx('deny');return;}
-  const req=TREE_REQ[id];
-  if(req&&S.tree.indexOf(req)<0){sfx('deny');return;}
-  pendingNode=id;
-  renderTree();
-}
-function cancelNode(){pendingNode=null;renderTree();}
-function confirmNode(){
-  const id=pendingNode,n=TREE_MAP[id];
-  if(!n||S.tree.includes(id)||pointsAvail()<=0){pendingNode=null;renderTree();return;}
-  const req=TREE_REQ[id];
-  if(req&&!S.tree.includes(req)){pendingNode=null;renderTree();return;}
+  const n=TREE_MAP[id];if(!n||!canTakeNode(id)){sfx('deny');return;}
   S.tree.push(id);pendingNode=null;B=bonuses();
   if(n.stat==='hp')P.hp=Math.min(maxHp(),P.hp+n.v);
-  sfx('passive');saveCur(true);renderTree();
+  if(n.stat==='mana')P.mana=Math.min(maxMana(),P.mana+n.v);
+  sfx('passive');say(n.n+' · +'+n.v+' '+n.stat);saveCur(true);renderTree();
 }
-
+function cancelNode(){pendingNode=null;renderTree();}
+function confirmNode(){if(pendingNode)takeNode(pendingNode);}
+ 
 /* --- Карта --- */
 function renderMap(){
   if(!S){renderCharList();return;}
