@@ -85,7 +85,7 @@ svg{width:100%;display:block;margin:auto;touch-action:manipulation}
 <canvas id="c"></canvas>
 <div id="top">
   <button id="bMenu" title="Меню">☰</button>
-  <button id="bInv" title="Инвентарь">🎒</button>
+  <button id="bInv" title="Инвентарь" aria-label="Инвентарь">▣</button>
   <button id="bGems" title="Камни">💎</button>
   <button id="bTree" title="Древо">🌳</button>
   <button id="bMap" title="Карта">🗺</button>
@@ -560,12 +560,21 @@ function normState(st){
   st.flasks=st.flasks.slice(0,FLASKS.length);
   while(st.flasks.length<FLASKS.length) st.flasks.push(FLASKS[st.flasks.length].ch);
   st.wp=st.wp||{};st.quests=st.quests||{};st.qpts=st.qpts||0;
-  st.lvl=Math.max(1,st.lvl|0);st.xp=st.xp||0;st.kills=st.kills||0;
+  if(!CLASSES[st.cls])st.cls='marauder';
+  st.lvl=Number.isFinite(Number(st.lvl))?Math.max(1,Math.floor(Number(st.lvl))):1;
+  st.xp=Number.isFinite(Number(st.xp))?Math.max(0,Number(st.xp)):0;
+  st.kills=Number.isFinite(Number(st.kills))?Math.max(0,Math.floor(Number(st.kills))):0;
+  st.gold=Number.isFinite(Number(st.gold))?Math.max(0,Number(st.gold)):0;
+  st.qpts=Number.isFinite(Number(st.qpts))?Math.max(0,Number(st.qpts)):0;
+  st.hp=Number.isFinite(Number(st.hp))?Math.max(0,Number(st.hp)):0;
+  st.mana=Number.isFinite(Number(st.mana))?Math.max(0,Number(st.mana)):0;
   st.super=st.super||null;
   const cleanItem=it=>{
     if(!it||typeof it!=='object')return;
     if(!RAR[it.rarity])it.rarity='normal';
     if(!Array.isArray(it.aff))it.aff=[];
+    it.aff=it.aff.filter(a=>a&&typeof a==='object'&&typeof a.k==='string')
+      .map(a=>({...a,v:Number.isFinite(Number(a.v))?Number(a.v):0,n:String(a.n||a.k)}));
   };
   st.inv.forEach(cleanItem);
   for(const slot of Object.keys(st.eq))cleanItem(st.eq[slot]);
@@ -623,13 +632,15 @@ function bonuses(){
 }
 function maxHp(){
   if(!S)return 100;
-  const c=CLASSES[S.cls];
-  return Math.round(c.hp+(S.lvl-1)*14+(B.hp||0));
+  const c=CLASSES[S.cls]||CLASSES.marauder;
+  const v=Number(c.hp)+(Math.max(1,Number(S.lvl)||1)-1)*14+(Number(B.hp)||0);
+  return Number.isFinite(v)?Math.max(1,Math.round(v)):100;
 }
 function maxMana(){
   if(!S)return 50;
-  const c=CLASSES[S.cls];
-  return Math.round(c.mana+(S.lvl-1)*6+(B.mana||0));
+  const c=CLASSES[S.cls]||CLASSES.marauder;
+  const v=Number(c.mana)+(Math.max(1,Number(S.lvl)||1)-1)*6+(Number(B.mana)||0);
+  return Number.isFinite(v)?Math.max(1,Math.round(v)):50;
 }
 function needXp(lvl){return Math.floor(45*Math.pow(lvl,1.55));}
 function pointsAvail(){return S?Math.max(0,(S.lvl-1)+S.qpts-S.tree.length):0;}
@@ -1655,15 +1666,16 @@ function layoutHUD(){
   HUD.flasks=Array.from({length:FLASKS.length},(_,i)=>({x:fx+i*(fw+fg),y:fy,w:fw,h:fh}));
 }
 function drawOrb(cx,cy,r,ratio,col,col2){
-  // Canvas APIs reject NaN/Infinity; old saves can contain invalid resource values.
-  cx=Number.isFinite(cx)?cx:0; cy=Number.isFinite(cy)?cy:0;
-  r=Number.isFinite(r)?Math.max(1,r):1;
-  ratio=Number.isFinite(ratio)?clamp(ratio,0,1):0;
+  // Защита всех координат и промежуточных значений: Canvas не принимает NaN/Infinity.
+  const finite=(v,fallback)=>Number.isFinite(Number(v))?Number(v):fallback;
+  cx=finite(cx,0); cy=finite(cy,0); r=Math.max(1,finite(r,1));
+  ratio=clamp(finite(ratio,0),0,1);
+  const h=finite(r*2*ratio,0), top=finite(cy+r-h,cy), bottom=finite(cy+r,cy+r);
+  if(!Number.isFinite(h)||!Number.isFinite(top)||!Number.isFinite(bottom))return;
   g.save();
   g.beginPath();g.arc(cx,cy,r,0,7);g.clip();
   g.fillStyle='#0a0708';g.fillRect(cx-r,cy-r,r*2,r*2);
-  const h=r*2*ratio;
-  const grd=g.createLinearGradient(0,cy+r-h,0,cy+r);
+  const grd=g.createLinearGradient(0,top,0,bottom);
   grd.addColorStop(0,col2);grd.addColorStop(1,col);
   g.fillStyle=grd;g.fillRect(cx-r,cy+r-h,r*2,h);
   g.fillStyle='rgba(255,255,255,0.10)';g.fillRect(cx-r,cy+r-h,r*2,1.5);
@@ -1675,16 +1687,18 @@ function drawOrb(cx,cy,r,ratio,col,col2){
 function drawHUD(now){
   if(!S||!P)return;
   layoutHUD();
-  const hpR=clamp(P.hp/maxHp(),0,1),mpR=clamp(P.mana/maxMana(),0,1);
+  const hpNow=Number.isFinite(Number(P.hp))?Number(P.hp):0;
+  const mpNow=Number.isFinite(Number(P.mana))?Number(P.mana):0;
+  const hpR=clamp(hpNow/maxHp(),0,1),mpR=clamp(mpNow/maxMana(),0,1);
 
   const hc={x:ORB_R+7,y:VH-ORB_R-10},mc={x:VW-ORB_R-7,y:VH-ORB_R-10};
   drawOrb(hc.x,hc.y,ORB_R,hpR,'#7d1418','#e33b30');
   drawOrb(mc.x,mc.y,ORB_R,mpR,'#123a6b','#3f8de0');
 
   g.font='700 9px "Inter",Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';
-  g.fillStyle='#000';g.fillText(Math.round(P.hp)+'/'+maxHp(),hc.x+1,hc.y+1);
+  g.fillStyle='#000';g.fillText(Math.round(hpNow)+'/'+maxHp(),hc.x+1,hc.y+1);
   g.fillStyle='#ffe9d8';g.fillText(Math.round(P.hp)+'/'+maxHp(),hc.x,hc.y);
-  g.fillStyle='#000';g.fillText(Math.round(P.mana)+'/'+maxMana(),mc.x+1,mc.y+1);
+  g.fillStyle='#000';g.fillText(Math.round(mpNow)+'/'+maxMana(),mc.x+1,mc.y+1);
   g.fillStyle='#d8e8ff';g.fillText(Math.round(P.mana)+'/'+maxMana(),mc.x,mc.y);
 
   // XP bar + level at top
@@ -1899,14 +1913,14 @@ function renderCharSheet(){
   panelOpen='menu';
 }
 
-/* --- Сумка --- */
+/* --- Инвентарь --- */
 function renderInventory(){
   if(!S){renderCharList();return;}
   let h=`<div class="wrap">
     <h1>Инвентарь</h1>
     <div class="row"><button onclick="closePanel()">← Назад в игру</button></div>
     <h2>Предметы (${S.inv.length})</h2>`;
-  if(!S.inv.length) h+=`<p>Сумка пуста</p>`;
+  if(!S.inv.length) h+=`<p>Инвентарь пуст</p>`;
   S.inv.forEach((it,i)=>{
     const cr=RAR[it.rarity];
     h+=`<div class="item-card" style="--ic:${cr.c}">
@@ -1976,7 +1990,7 @@ function showEquipOptions(slot){
   } else {
     h+=`<p>— пусто —</p>`;
   }
-  h+=`<h2>В сумке (${items.length})</h2>`;
+  h+=`<h2>Предметы этого типа в инвентаре (${items.length})</h2>`;
   if(!items.length) h+=`<p>Нет предметов для этого слота</p>`;
   items.forEach(({it,i})=>{
     const cr=RAR[it.rarity];
@@ -2039,7 +2053,7 @@ function renderGems(){
   h+=`<p style="font-size:11px">Клик по камню — снять. Выбери камень из сумки ниже, чтобы поставить.</p>`;
 
   // Камни в сумке
-  h+=`<h2>Сумка камней (${S.gemBag.length})</h2>`;
+  h+=`<h2>Камни в инвентаре (${S.gemBag.length})</h2>`;
   if(!S.gemBag.length) h+=`<p>Нет камней</p>`;
   S.gemBag.forEach((gm,i)=>{
     const G=GEMS[gm.k];
