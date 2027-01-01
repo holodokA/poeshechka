@@ -33,6 +33,24 @@ p{color:#a2967c;margin:4px 0;font-size:13px}
 .wrap{max-width:560px;margin:auto}
 .settings-wrap .volume-label{display:flex;justify-content:space-between;gap:10px;color:#d9c59e;font-size:12px;margin:6px 0}
 .settings-wrap input[type=range]{accent-color:#c39b58;cursor:pointer}
+.leader-board{max-width:640px;margin:auto}
+.leader-row{display:flex;align-items:center;gap:8px;padding:9px;margin:6px 0;background:linear-gradient(110deg,#201b15,#0a0908);border:1px solid #55432e;border-left:3px solid #6b593e}
+.leader-row.rank-1{border-color:#b7954e;background:linear-gradient(110deg,#332817,#100c08);box-shadow:inset 0 0 14px #c69a321a}
+.leader-row.rank-2{border-left-color:#aeb6bd;background:linear-gradient(110deg,#292a29,#0c0c0b)}
+.leader-row.rank-3{border-left-color:#a8754d;background:linear-gradient(110deg,#2c1e17,#0d0908)}
+.leader-medal{width:30px;flex:0 0 30px;text-align:center;font:700 16px 'Pixelify Sans',serif;color:#b99a69}
+.rank-1 .leader-medal{color:#f3cf72}.rank-2 .leader-medal{color:#c6cbd0}.rank-3 .leader-medal{color:#c88a5a}
+.leader-info{flex:1;min-width:0}
+.leader-info b{display:block;color:#ecd9b7;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.leader-info small{display:block;color:#a99b84;font-size:10px;line-height:1.35}
+.leader-row button{padding:6px 7px;font-size:10px;white-space:nowrap}
+.leader-top-label{font:700 9px 'Pixelify Sans',serif;letter-spacing:.5px;color:#d7ba82}
+.leader-build{margin-top:12px;padding:12px;background:linear-gradient(145deg,#211b14,#090807);border:1px solid #8a6b40;box-shadow:inset 0 0 0 1px #050403}
+.leader-build h2{margin-top:4px}
+.leader-build .cur-card{font-size:11px}
+.leader-status{font-size:11px;color:#a99b84;margin:6px 0 10px}
+.leader-empty{padding:14px;border:1px dashed #665237;text-align:center;color:#a99b84;font-size:12px}
+.town-dialog .quest{margin:8px 0}
 .settings-wrap .item-card{border:1px solid #695335;box-shadow:inset 0 0 0 1px #080706,0 4px 12px #0009}
 .title{min-height:100%;max-width:520px;margin:auto;display:flex;flex-direction:column;justify-content:center;gap:10px}
 .title p{margin-bottom:10px;color:#bfa982;text-align:center}
@@ -101,6 +119,7 @@ svg{width:100%;display:block;margin:auto;touch-action:manipulation}
   <button id="bGems" title="Камни">💎</button>
   <button id="bTree" title="Древо">🌳</button>
   <button id="bMap" title="Карта">🗺</button>
+  <button id="bRanks" title="Таблица игроков" aria-label="Таблица игроков">🏆</button>
 </div>
 <div id="panel"></div>
 <div id="err"></div>
@@ -669,11 +688,13 @@ function loadAll(){
 }
 let saveT=0;
 function saveAll(force){
+  for(const c of CHARS)if(!c.publicId)c.publicId='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,10);
   const now=performance.now();
   if(!force&&now-saveT<900)return;
   saveT=now;
   try{localStorage.setItem(STORE,JSON.stringify(CHARS));}catch(e){}
   try{tg&&tg.CloudStorage&&tg.CloudStorage.setItem(STORE,JSON.stringify(CHARS));}catch(e){}
+  scheduleLeaderboardSync();
 }
 function saveCur(force){
   if(!S||!CUR_ID)return;
@@ -1942,6 +1963,108 @@ function openPanel(name){
   else if(name==='gems') renderGems();
   else if(name==='tree') renderTree();
   else if(name==='map') renderMap();
+  else if(name==='ranks') renderLeaderboard();
+}
+let leaderboardSyncTimer=null,leaderboardRows=[],leaderboardSelectedId=null,leaderboardLoading=false,leaderboardConnected=false;
+function localLeaderboardRows(){
+  const rows=CHARS.map(c=>{
+    const st=c.state||{},cl=CLASSES[c.cls]||CLASSES.marauder;
+    if(!c.publicId)c.publicId='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+    return {
+      id:c.publicId,name:String(c.name||cl.n),class_id:c.cls,class_name:cl.t,title:cl.n,color:cl.tint,
+      level:Math.max(1,Number(st.lvl)||1),xp:Math.max(0,Number(st.xp)||0),
+      zone:ZONES[st.zone]?.n||String(st.zone||'—'),
+      skills:(st.gems||[]).filter(gm=>gm&&gm.k).map(gm=>gm.k).slice(0,6),
+      passives:Array.isArray(st.tree)?st.tree.slice():[],
+      equipment:Object.entries(st.eq||{}).filter(([,it])=>it&&it.name).map(([slot,it])=>slot+' · '+it.name),
+      stats:{strength:cl.str,dexterity:cl.agi,intelligence:cl.int}
+    };
+  });
+  rows.sort((a,b)=>b.level-a.level||b.xp-a.xp||b.passives.length-a.passives.length);
+  return rows.map((p,i)=>({...p,rank:i+1}));
+}
+function leaderboardPayload(){
+  return CHARS.map(c=>{
+    const st=c.state||{},cl=CLASSES[c.cls]||CLASSES.marauder;
+    if(!c.publicId)c.publicId='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+    return {
+      id:c.publicId,name:String(c.name||cl.n).slice(0,20),class_id:c.cls,
+      level:Math.max(1,Math.floor(Number(st.lvl)||1)),xp:Math.max(0,Math.floor(Number(st.xp)||0)),
+      zone:ZONES[st.zone]?.n||String(st.zone||''),
+      skills:(st.gems||[]).filter(gm=>gm&&gm.k).map(gm=>gm.k).slice(0,6),
+      passives:Array.isArray(st.tree)?st.tree.slice(0,80):[],
+      equipment:Object.entries(st.eq||{}).filter(([,it])=>it&&it.name).map(([slot,it])=>slot+' · '+String(it.name).slice(0,70)+' ['+(it.rarity||'normal')+']').slice(0,6),
+      strength:cl.str,dexterity:cl.agi,intelligence:cl.int
+    };
+  });
+}
+function scheduleLeaderboardSync(){
+  if(leaderboardSyncTimer||!CHARS.length)return;
+  leaderboardSyncTimer=setTimeout(()=>{
+    leaderboardSyncTimer=null;
+    syncLeaderboardToServer().catch(()=>{});
+  },1600);
+}
+async function syncLeaderboardToServer(){
+  const characters=leaderboardPayload();
+  if(!characters.length)return;
+  const response=await fetch('/api/leaderboard/sync',{
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({characters})
+  });
+  if(!response.ok)throw new Error('leaderboard sync failed');
+}
+function inspectLeaderboard(id){
+  leaderboardSelectedId=id;renderLeaderboard();
+}
+function renderLeaderboard(){
+  const localRows=localLeaderboardRows();
+  const rows=leaderboardRows.length?leaderboardRows:localRows;
+  let h='<div class="wrap leader-board"><h1>Таблица изгнанников</h1><p>Рейтинг персонажей по уровню, опыту и развитию билда.</p>';
+  h+='<div class="row"><button onclick="closePanel()">← Назад в игру</button><button onclick="loadLeaderboard()">↻ Обновить таблицу</button></div>';
+  h+='<div class="leader-status">'+(leaderboardLoading?'Синхронизация рейтинга…':leaderboardConnected?'Общий рейтинг сервера':'Локальный рейтинг · сервер недоступен')+'</div>';
+  if(!rows.length)h+='<div class="leader-empty">Пока нет персонажей. Создай изгнанника, чтобы попасть в рейтинг.</div>';
+  rows.forEach((p,i)=>{
+    const rank=i+1,cls=rank<=3?' rank-'+rank:'';
+    const medal=rank===1?'♛':rank===2?'Ⅱ':rank===3?'Ⅲ':'#'+rank;
+    const top=rank<=3?'<span class="leader-top-label">ТОП '+rank+'</span>':'';
+    h+='<div class="leader-row'+cls+'"><div class="leader-medal">'+medal+'</div><div class="leader-info">'+top+
+      '<b>'+esc(p.name)+' · ур. '+p.level+'</b><small>'+esc(p.title||p.class_name||p.class_id)+' · '+esc(p.zone||'Локация неизвестна')+'</small></div>'+
+      (rank<=3?'<button onclick="inspectLeaderboard(\''+esc(p.id)+'\')">БИЛД</button>':'')+'</div>';
+  });
+  const selected=rows.find(p=>p.id===leaderboardSelectedId);
+  if(selected){
+    const cl=CLASSES[selected.class_id]||{};
+    const skills=(selected.skills||[]).map(k=>GEMS[k]?.n||k);
+    const passives=(selected.passives||[]).map(k=>TREE_MAP[k]?.n||k);
+    const gear=selected.equipment||[];
+    const stats=selected.stats||{};
+    h+='<div class="leader-build"><div class="leader-top-label">ПРОФИЛЬ ЛУЧШЕГО ИГРОКА</div><h2>'+esc(selected.name)+' · уровень '+selected.level+'</h2>'+
+      '<p style="color:'+(selected.color||cl.tint||'#e8c98a')+'">'+esc(selected.title||cl.n||selected.class_id)+'</p>'+
+      '<h2>Боевые характеристики</h2><div class="cur-grid"><div class="cur-card">СИЛА '+(stats.strength??cl.str??'—')+'</div><div class="cur-card">ЛОВКОСТЬ '+(stats.dexterity??cl.agi??'—')+'</div><div class="cur-card">ИНТЕЛЛЕКТ '+(stats.intelligence??cl.int??'—')+'</div><div class="cur-card">ПАССИВКИ '+passives.length+'</div></div>'+
+      '<h2>Камни умений</h2><p>'+(skills.length?skills.map(esc).join(' · '):'Не указаны')+'</p>'+
+      '<h2>Пассивное древо</h2><p>'+(passives.length?passives.map(esc).join(' · '):'Пока без вложений')+'</p>'+
+      '<h2>Экипировка</h2><p>'+(gear.length?gear.map(esc).join('<br>'):'Нет данных об экипировке')+'</p></div>';
+  }
+  h+='</div>';
+  $('panel').innerHTML=h;$('panel').style.display='block';panelOpen='ranks';
+}
+async function loadLeaderboard(){
+  leaderboardLoading=true;leaderboardRows=localLeaderboardRows();renderLeaderboard();
+  try{
+    await syncLeaderboardToServer();
+    const response=await fetch('/api/leaderboard',{cache:'no-store'});
+    if(!response.ok)throw new Error('leaderboard unavailable');
+    const data=await response.json(),remote=Array.isArray(data.players)?data.players:[];
+    const merged=new Map(remote.map(p=>[p.id,p]));
+    for(const p of localLeaderboardRows())merged.set(p.id,p);
+    const ranked=[...merged.values()].sort((a,b)=>(Number(b.level)||1)-(Number(a.level)||1)||(Number(b.xp)||0)-(Number(a.xp)||0)||(b.passives||[]).length-(a.passives||[]).length);
+    leaderboardRows=ranked.slice(0,100).map((p,i)=>({...p,rank:i+1}));
+    leaderboardConnected=true;
+  }catch(e){
+    leaderboardRows=localLeaderboardRows();leaderboardConnected=false;
+  }
+  leaderboardLoading=false;renderLeaderboard();
 }
 let activeTownNpc=null;
 const TOWN_NPCS={
@@ -2017,6 +2140,7 @@ function refreshPanel(){
   else if(panelOpen==='map') renderMap();
   else if(panelOpen==='npc') renderTownNpc(activeTownNpc||'tarkleigh');
   else if(panelOpen==='settings') renderSettings();
+  else if(panelOpen==='ranks') renderLeaderboard();
 }
 
 /* --- Главное меню (список персонажей) --- */
@@ -2621,6 +2745,7 @@ $('bInv').onclick=()=>openPanel('inv');
 $('bGems').onclick=()=>openPanel('gems');
 $('bTree').onclick=()=>openPanel('tree');
 $('bMap').onclick=()=>openPanel('map');
+$('bRanks').onclick=()=>{openPanel('ranks');loadLeaderboard();};
 
 /* ============ ИГРОВОЙ ЦИКЛ ============ */
 let lastT=performance.now();
@@ -2634,6 +2759,7 @@ function loop(t){
 
 /* ============ СТАРТ ============ */
 loadAll();
+scheduleLeaderboardSync();
 resize();
 $('panel').style.display='block';
 renderCharList();
