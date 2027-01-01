@@ -801,13 +801,7 @@ function loadAll(){
     const raw=localStorage.getItem(STORE);
     if(raw){const arr=JSON.parse(raw);if(Array.isArray(arr)){CHARS=arr;CHARS.forEach(c=>normState(c.state));}}
   }catch(e){}
-  if(!CHARS.length){
-    CHARS=[
-      {id:'c1',name:'Изгнанник',cls:'marauder',state:freshState('marauder')},
-      {id:'c2',name:'Тень берега',cls:'ranger',state:freshState('ranger')},
-      {id:'c3',name:'Дочь греха',cls:'witch',state:freshState('witch')}
-    ];
-  }
+  // В новом сохранении нет тестовых героев: первый вход начинается с выбора класса и создания изгнанника.
 }
 let saveT=0;
 function saveAll(force){
