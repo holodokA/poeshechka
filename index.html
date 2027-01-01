@@ -1489,7 +1489,8 @@ function draw(){
     }
     if(m.npc){
       oval(x,y,10,5,'rgba(0,0,0,0.6)');
-      g.drawImage(SPR.vendor,x-8,y-18);
+      const npcSpr=m.npc==='tarkleigh'?SPR.marauder:m.npc==='nessa'?SPR.witch:SPR.ranger;
+      drawHumanoid(x,y,npcSpr,false,0,.92);
       const near=Math.hypot(P.x-m.x,P.y-m.y)<58;
       if(near){
         const names={tarkleigh:'ТАРКЛИ',nessa:'НЕССА',bestel:'БЕСТЕЛЬ'};
@@ -1848,6 +1849,7 @@ function openPanel(name){
   else if(name==='tree') renderTree();
   else if(name==='map') renderMap();
 }
+let activeTownNpc=null;
 const TOWN_NPCS={
   tarkleigh:{name:'Таркли',role:'Старый солдат',color:'#e6c27b',
     lines:'Я видел, как ты выбрался на берег. Здесь каждый выживший на счету. За стенами Заставы полно тварей — если хочешь помочь, начни с побережья и тюрьмы.'},
@@ -1864,7 +1866,7 @@ function interactTownNpc(id){
   if(!npc||Math.hypot(P.x-npc.x,P.y-npc.y)>70){say('Подойди ближе к жителю');return;}
   id=npc.npc;
   const data=TOWN_NPCS[id];if(!data)return;
-  panelOpen='npc';paused=true;sfx('open');renderTownNpc(id);
+  activeTownNpc=id;panelOpen='npc';paused=true;sfx('open');renderTownNpc(id);
 }
 function renderTownNpc(id){
   const n=TOWN_NPCS[id];if(!n||!S)return;
@@ -1905,7 +1907,7 @@ function refreshPanel(){
   else if(panelOpen==='gems') renderGems();
   else if(panelOpen==='tree') renderTree();
   else if(panelOpen==='map') renderMap();
-  else if(panelOpen==='npc') renderTownNpc(window.activeTownNpc||'tarkleigh');
+  else if(panelOpen==='npc') renderTownNpc(activeTownNpc||'tarkleigh');
 }
 
 /* --- Главное меню (список персонажей) --- */
