@@ -36,6 +36,13 @@ p{color:#a2967c;margin:4px 0;font-size:13px}
  .wrap .item-card,.wrap .quest,.wrap .leader-row{text-align:left}
 .title{width:min(100%,560px);padding:18px 0 26px;text-align:center}
 #panel{background:radial-gradient(ellipse at 50% 12%,rgba(72,49,28,.97),rgba(15,12,10,.985) 48%,rgba(4,4,4,.99) 100%)}
+#panel:has(.town-dialog){display:flex!important;flex-direction:column;justify-content:center;padding-top:calc(12px + env(safe-area-inset-top));padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+#panel:has(.town-dialog) .town-dialog{width:min(100%,560px);margin:0 auto;max-height:calc(100dvh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain}
+.char-card{border-color:#80613e;background:linear-gradient(115deg,#34251a,#17110d 58%,#090807);box-shadow:inset 0 0 0 1px #080604,0 6px 18px #0009}
+.cls-card{background:linear-gradient(135deg,#30251a,#15100c 58%,#080706);border-color:#725434;box-shadow:inset 0 0 0 1px #070504,0 4px 12px #000a}
+.cls-card.sel{border-color:#f0cf82;box-shadow:inset 0 0 18px #d49b3a22,0 0 14px #c9963a55}
+.item-card,.cur-card,.eq-slot{border-radius:2px}
+.town-dialog{border-width:1px;outline:1px solid #342313;outline-offset:3px}
 .town-dialog{position:relative;max-width:560px;margin:clamp(12px,5vh,48px) auto;padding:clamp(14px,3vw,24px);border:1px solid #9a794b;background:linear-gradient(145deg,rgba(37,28,20,.98),rgba(9,8,7,.99));box-shadow:0 12px 40px #000b,inset 0 0 0 3px #100c08,inset 0 0 28px #a77a3514;text-align:left}
 .town-dialog:before,.town-dialog:after{content:'✦';position:absolute;color:#c9a66a;font-size:13px;text-shadow:0 0 8px #b67a36;top:8px}.town-dialog:before{left:10px}.town-dialog:after{right:10px}
 .town-dialog>p:first-of-type{padding:14px 15px;margin:16px 0;background:linear-gradient(90deg,#18130e,#21190f 50%,#18130e);border-top:1px solid #80613a;border-bottom:1px solid #80613a;color:#e5d6b8!important;font:15px/1.7 Georgia,serif;text-align:left}
@@ -1451,7 +1458,11 @@ function update(dt){
       d.x+=d.vx*dt;d.y+=d.vy*dt;d.z+=d.vz*dt;d.vz-=110*dt;
       if(d.z<=0){d.z=0;d.vz=0;d.vx=0;d.vy=0;}
     }
-    if(!d.taken&&d.t>.15&&Math.hypot(P.x-d.x,P.y-d.y)<24){
+    if(!d.taken&&d.t>.15){
+      const pickupDist=Math.hypot(P.x-d.x,P.y-d.y);
+      const magnetRange=d.kind==='gold'?76:34;
+      if(d.z===0&&pickupDist<magnetRange&&pickupDist>13){const pull=(d.kind==='gold'?118:58)*dt/pickupDist;d.x+=(P.x-d.x)*pull;d.y+=(P.y-d.y)*pull;}
+      if(pickupDist<(d.kind==='gold'?31:24)){
       d.taken=true;sfx('pickup');haptic();
       if(d.kind==='gold'){
         S.gold=Math.max(0,Number(S.gold)||0)+d.amount;
@@ -1482,6 +1493,7 @@ function update(dt){
       }
       fx.push({x:P.x,y:P.y-12,t:.6,txt:d.name,c:d.c});
       saveCur();
+      }
     }
   }
   drops=drops.filter(d=>!d.taken&&!(d.t>120));
@@ -2253,7 +2265,7 @@ const ORB_R=26;
 function layoutHUD(){
   const s=32,gap=4,count=6,tot=count*s+(count-1)*gap,x0=(VW-tot)/2,y0=VH-116;
   HUD.skills=Array.from({length:count},(_,i)=>({x:x0+i*(s+gap),y:y0,w:s,h:s}));
-  HUD.upgrade={x:Math.min(VW-18,x0+tot+15),y:y0+15};
+  HUD.upgrade={x:VW-Math.max(22,Math.min(30,VW*.055)),y:VH-145};
   const fw=42,fh=48,fg=10,ft=FLASKS.length*fw+(FLASKS.length-1)*fg,fx=(VW-ft)/2,fy=VH-55;
   HUD.flasks=Array.from({length:FLASKS.length},(_,i)=>({x:fx+i*(fw+fg),y:fy,w:fw,h:fh}));
 }
