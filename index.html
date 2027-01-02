@@ -109,6 +109,8 @@ svg{width:100%;display:block;margin:auto;touch-action:manipulation}
 .hotbar-row{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
 #err{position:fixed;inset:0;z-index:99;background:#0a0505f2;color:#ffb3a0;padding:20px;font:12px monospace;overflow:auto;display:none;white-space:pre-wrap}
 @media(min-width:700px){#panel{left:50%;right:auto;width:min(760px,100%);transform:translateX(-50%);border-left:1px solid #493723;border-right:1px solid #493723}}
+.tree-viewport{width:100%;overflow-x:auto;overflow-y:hidden;padding:4px 0 10px;overscroll-behavior-x:contain;scrollbar-color:#6d5130 #090706}
+.tree-viewport svg{width:540px;max-width:none;margin:8px auto;background:radial-gradient(circle at 50% 50%,#1a120b,#080706);border:0;border-radius:0}
 </style>
 </head>
 <body>
@@ -593,20 +595,16 @@ const ZONE_ORDER=['twilight','watch','coast','tidal','mud','fetid','submerged','
 
 /* ---- Дерево пассивок ---- */
 const BRANCHES=[
-  {id:'str',ang:-Math.PI/2,col:'#c0392b',nm:'Сила'},
-  {id:'dex',ang:0,col:'#27ae60',nm:'Ловкость'},
-  {id:'int',ang:Math.PI/2,col:'#8e44ad',nm:'Интеллект'},
-  {id:'vit',ang:Math.PI,col:'#d4a017',nm:'Живучесть'}
+  {id:'str',ang:-Math.PI/2,col:'#c0392b',nm:'Сила'},{id:'dex',ang:-Math.PI/6,col:'#27ae60',nm:'Ловкость'},{id:'int',ang:Math.PI/6,col:'#477fc0',nm:'Магия'},
+  {id:'life',ang:Math.PI/2,col:'#d4a017',nm:'Живучесть'},{id:'occult',ang:5*Math.PI/6,col:'#8e44ad',nm:'Колдовство'},{id:'precision',ang:7*Math.PI/6,col:'#a96a4a',nm:'Точность'}
 ];
 const TREE=[
-  {id:'str1',b:'str',i:1,stat:'dmg',v:6,n:'Мощь'},{id:'str2',b:'str',i:2,stat:'dmg',v:8,n:'Ярость'},
-  {id:'str3',b:'str',i:3,stat:'crit',v:4,n:'Точность'},{id:'str4',b:'str',i:4,stat:'dmg',v:18,n:'Титан',big:true},
-  {id:'dex1',b:'dex',i:1,stat:'spd',v:4,n:'Ветер'},{id:'dex2',b:'dex',i:2,stat:'crit',v:5,n:'Рок'},
-  {id:'dex3',b:'dex',i:3,stat:'spd',v:6,n:'Тень'},{id:'dex4',b:'dex',i:4,stat:'crit',v:12,n:'Палач',big:true},
-  {id:'int1',b:'int',i:1,stat:'mana',v:14,n:'Мудрость'},{id:'int2',b:'int',i:2,stat:'aoe',v:8,n:'Резонанс'},
-  {id:'int3',b:'int',i:3,stat:'leech',v:2,n:'Жажда'},{id:'int4',b:'int',i:4,stat:'dmg',v:22,n:'Архимаг',big:true},
-  {id:'vit1',b:'vit',i:1,stat:'hp',v:18,n:'Стойкость'},{id:'vit2',b:'vit',i:2,stat:'armor',v:6,n:'Камень'},
-  {id:'vit3',b:'vit',i:3,stat:'hp',v:26,n:'Живучесть'},{id:'vit4',b:'vit',i:4,stat:'hp',v:60,n:'Исполин',big:true}
+  {id:'str1',b:'str',i:1,stat:'dmg',v:6,n:'Мощь'},{id:'str2',b:'str',i:2,stat:'dmg',v:9,n:'Ярость'},{id:'str3',b:'str',i:3,stat:'flat',v:6,n:'Тяжёлый удар'},{id:'str4',b:'str',i:4,stat:'crit',v:3,n:'Кровавый размах'},{id:'str5',b:'str',i:5,stat:'dmg',v:22,n:'Титан',big:true},
+  {id:'dex1',b:'dex',i:1,stat:'spd',v:4,n:'Ветер'},{id:'dex2',b:'dex',i:2,stat:'crit',v:4,n:'Меткость'},{id:'dex3',b:'dex',i:3,stat:'spd',v:7,n:'Тень'},{id:'dex4',b:'dex',i:4,stat:'cdr',v:5,n:'Быстрые руки'},{id:'dex5',b:'dex',i:5,stat:'crit',v:12,n:'Палач',big:true},
+  {id:'int1',b:'int',i:1,stat:'mana',v:14,n:'Мудрость'},{id:'int2',b:'int',i:2,stat:'aoe',v:8,n:'Резонанс'},{id:'int3',b:'int',i:3,stat:'dmg',v:8,n:'Искра'},{id:'int4',b:'int',i:4,stat:'cdr',v:6,n:'Поток'},{id:'int5',b:'int',i:5,stat:'dmg',v:22,n:'Архимаг',big:true},
+  {id:'life1',b:'life',i:1,stat:'hp',v:18,n:'Стойкость'},{id:'life2',b:'life',i:2,stat:'armor',v:5,n:'Каменная кожа'},{id:'life3',b:'life',i:3,stat:'hp',v:28,n:'Живучесть'},{id:'life4',b:'life',i:4,stat:'leech',v:2,n:'Кровопийца'},{id:'life5',b:'life',i:5,stat:'hp',v:70,n:'Исполин',big:true},
+  {id:'occult1',b:'occult',i:1,stat:'mana',v:10,n:'Тёмный запас'},{id:'occult2',b:'occult',i:2,stat:'leech',v:2,n:'Пожиратель душ'},{id:'occult3',b:'occult',i:3,stat:'aoe',v:12,n:'Расширение'},{id:'occult4',b:'occult',i:4,stat:'dmg',v:12,n:'Проклятая сила'},{id:'occult5',b:'occult',i:5,stat:'cdr',v:10,n:'Повелитель чар',big:true},
+  {id:'precision1',b:'precision',i:1,stat:'crit',v:4,n:'Прицел'},{id:'precision2',b:'precision',i:2,stat:'flat',v:5,n:'Острое лезвие'},{id:'precision3',b:'precision',i:3,stat:'spd',v:3,n:'Шаг охотника'},{id:'precision4',b:'precision',i:4,stat:'armor',v:7,n:'Выверенный шаг'},{id:'precision5',b:'precision',i:5,stat:'dmg',v:18,n:'Безупречный удар',big:true}
 ];
 const TREE_MAP={};TREE.forEach(n=>TREE_MAP[n.id]=n);
 const TREE_REQ={};TREE.forEach(n=>{TREE_REQ[n.id]=n.i>1?n.b+(n.i-1):null;});
@@ -2552,70 +2550,21 @@ function equipGem(i,slot){
 /* --- Дерево пассивок --- */
 function renderTree(){
   if(!S){renderCharList();return;}
-  const pts=pointsAvail();
-  // Координаты узлов
-  const cx=200,cy=200;
-  const R1=70,R2=130,R3=190,R4=250;
-  const coords={};
-  for(const br of BRANCHES){
-    const arr=[];
-    for(let k=1;k<=4;k++){
-      const r=[0,R1,R2,R3,R4][k];
-      const ang=br.ang;
-      arr.push([cx+Math.cos(ang)*r,cy+Math.sin(ang)*r]);
-    }
-    coords[br.id]=arr;
-  }
-  let svg=`<svg viewBox="0 0 400 400" style="max-width:420px;margin:10px auto;background:radial-gradient(circle at 50% 50%,#1a120b,#0a0805);border:1px solid #4a3622;border-radius:4px">`;
-  // Линии
-  for(const br of BRANCHES){
-    const a=coords[br.id];
-    svg+=`<line x1="${cx}" y1="${cy}" x2="${a[0][0]}" y2="${a[0][1]}" stroke="${br.col}33" stroke-width="2"/>`;
-    for(let k=0;k<3;k++){
-      svg+=`<line x1="${a[k][0]}" y1="${a[k][1]}" x2="${a[k+1][0]}" y2="${a[k+1][1]}" stroke="${br.col}44" stroke-width="2"/>`;
-    }
-  }
-  // Центр
-  svg+=`<circle cx="${cx}" cy="${cy}" r="14" fill="#2a1f14" stroke="#c9963a" stroke-width="2"/>`;
-  svg+=`<text x="${cx}" y="${cy+4}" text-anchor="middle" font-size="12" fill="#e8c47a">✦</text>`;
-  // Узлы
-  for(const n of TREE){
-    const br=BRANCHES.find(b=>b.id===n.b);
-    const pos=coords[n.b][n.i-1];
-    const taken=S.tree.indexOf(n.id)>=0;
-    const reqOk=TREE_REQ[n.id]?S.tree.indexOf(TREE_REQ[n.id])>=0:true;
-    const can=!taken && reqOk && pts>0;
-    const r=n.big?18:12;
-    const fill=taken?br.col:can?br.col+'55':'#1a120e';
-    const stroke=taken?'#fff3d0':(can?'#ffe04d':'#4a3622');
-    svg+=`<circle cx="${pos[0]}" cy="${pos[1]}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="2"
-      style="cursor:${can?'pointer':'default'}" onclick="${can?`takeNode('${n.id}')`:''}"/>`;
-    svg+=`<text x="${pos[0]}" y="${pos[1]+4}" text-anchor="middle" font-size="${n.big?10:8}" fill="#fff" pointer-events="none">${n.n[0]}</text>`;
-  }
-  svg+=`</svg>`;
-
-  let h=`<div class="wrap">
-    <h1>Дерево умений</h1>
-    <p>Доступно очков: <b style="color:#ffe04d">${pts}</b></p>
-    <div class="row"><button onclick="closePanel()">← Назад в игру</button></div>
-    ${svg}
-    <h2>Изученные умения (${S.tree.length})</h2>`;
-  if(!S.tree.length) h+=`<p>Пока ничего не изучено. Выбери узел, прочитай его эффект и подтверди вложение очка.</p>`;
-  else {
-    S.tree.forEach(id=>{
-      const n=TREE_MAP[id]; if(!n)return;
-      h+=`<div class="cur-card" style="margin:4px 0">◈ ${n.n} · <span style="color:#ffe04d">+${n.v} ${n.stat}</span></div>`;
-    });
-  }
-  h+=`</div>`;
-  if(pendingNode){
-    const n=TREE_MAP[pendingNode];
-    const statNames={dmg:'урон',hp:'здоровье',mana:'мана',crit:'шанс критического удара',spd:'скорость',armor:'броня',cdr:'сокращение перезарядки',leech:'вампиризм',aoe:'радиус области',flat:'плоский урон'};
-    h+=`<div class="item-card" style="border:1px solid #c9963a;margin-top:12px"><h2>Подтвердить умение?</h2><b style="color:#f0d8a4">${esc(n.n)}</b><p>Эффект: +${n.v} ${statNames[n.stat]||n.stat}. Очко будет потрачено после подтверждения.</p><div class="acts"><button onclick="confirmNode()">Подтвердить</button><button onclick="cancelNode()">Отменить</button></div></div>`;
-  }
-  $('panel').innerHTML=h;
-  $('panel').style.display='block';
-  panelOpen='tree';
+  const pts=pointsAvail(),cx=270,cy=270,radii=[0,42,84,126,168,210],coords={};
+  for(const br of BRANCHES){coords[br.id]=[];for(let k=1;k<=5;k++){const a=br.ang,r=radii[k];coords[br.id].push([cx+Math.cos(a)*r,cy+Math.sin(a)*r]);}}
+  let svg='<svg viewBox="0 0 540 540" role="img" aria-label="Пассивное древо">';
+  for(let k=0;k<5;k++)for(let i=0;i<BRANCHES.length;i++){const a=coords[BRANCHES[i].id][k],b=coords[BRANCHES[(i+1)%BRANCHES.length].id][k];svg+='<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'" stroke="#79634422" stroke-width="2"/>';}
+  for(const br of BRANCHES){const a=coords[br.id];svg+='<line x1="'+cx+'" y1="'+cy+'" x2="'+a[0][0]+'" y2="'+a[0][1]+'" stroke="'+br.col+'55" stroke-width="3"/>';for(let k=0;k<4;k++)svg+='<line x1="'+a[k][0]+'" y1="'+a[k][1]+'" x2="'+a[k+1][0]+'" y2="'+a[k+1][1]+'" stroke="'+br.col+'66" stroke-width="3"/>';}
+  svg+='<circle cx="'+cx+'" cy="'+cy+'" r="20" fill="#21180f" stroke="#d4ae6c" stroke-width="3"/><circle cx="'+cx+'" cy="'+cy+'" r="11" fill="#8b6636"/><path d="M270 252v36M252 270h36" stroke="#f2d69a" stroke-width="3"/>';
+  for(const n of TREE){const br=BRANCHES.find(b=>b.id===n.b),pos=coords[n.b][n.i-1],taken=S.tree.includes(n.id),reqOk=!TREE_REQ[n.id]||S.tree.includes(TREE_REQ[n.id]),can=!taken&&reqOk&&pts>0,r=n.big?17:12,fill=taken?br.col:can?br.col+'77':'#17120e',stroke=taken?'#fff0c8':can?'#f0d18a':'#59452d';
+    svg+='<g style="cursor:'+(can?'pointer':'default')+'" onclick="'+(can?'takeNode(\''+n.id+'\')':'')+'"><circle cx="'+pos[0]+'" cy="'+pos[1]+'" r="'+(r+3)+'" fill="#080706"/><circle cx="'+pos[0]+'" cy="'+pos[1]+'" r="'+r+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+(taken?3:2)+'"/><text x="'+pos[0]+'" y="'+(pos[1]+4)+'" text-anchor="middle" font-size="'+(n.big?12:9)+'" fill="#f3e5c7" pointer-events="none">'+esc(n.n[0])+'</text><title>'+esc(n.n)+' · +'+n.v+' '+esc(n.stat)+'</title></g>';}
+  svg+='</svg>';
+  const labels=BRANCHES.map(br=>'<span style="color:'+br.col+'">● '+esc(br.nm)+'</span>').join(' · ');
+  let h='<div class="wrap"><h1>Древо пассивных умений</h1><p>Связанные пути развития. Каждый следующий узел требует предыдущий в своей ветви.</p><p>Свободных очков: <b style="color:#ffe2a0">'+pts+'</b></p><div class="row"><button onclick="closePanel()">← Назад в игру</button></div><div class="tree-viewport">'+svg+'</div><p>'+labels+'</p><h2>Изученные умения ('+S.tree.length+'/'+TREE.length+')</h2>';
+  if(!S.tree.length)h+='<p>Выбери подсвеченный узел, чтобы начать собирать билд.</p>';else S.tree.forEach(id=>{const n=TREE_MAP[id];if(n)h+='<div class="cur-card" style="margin:4px 0">◈ '+esc(n.n)+' · <span style="color:#ffe04d">+'+n.v+' '+esc(n.stat)+'</span></div>';});
+  h+='</div>';
+  if(pendingNode){const n=TREE_MAP[pendingNode],statNames={dmg:'урон',hp:'здоровье',mana:'мана',crit:'шанс критического удара',spd:'скорость',armor:'броня',cdr:'сокращение перезарядки',leech:'вампиризм',aoe:'радиус области',flat:'плоский урон'};h+='<div class="item-card" style="margin-top:12px"><h2>Подтвердить вложение?</h2><b style="color:#f0d8a4">'+esc(n.n)+'</b><p>Эффект: +'+n.v+' '+(statNames[n.stat]||n.stat)+'.</p><div class="acts"><button onclick="confirmNode()">Вложить очко</button><button onclick="cancelNode()">Отмена</button></div></div>';}
+  $('panel').innerHTML=h;$('panel').style.display='block';panelOpen='tree';
 }
 function takeNode(id){
   const n=TREE_MAP[id]; if(!n)return;
