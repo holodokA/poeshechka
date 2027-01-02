@@ -898,7 +898,7 @@ function resetToTown(){
   deathLoss=0;
   ensureP();
   P.hp=maxHp();P.mana=maxMana();
-  S.flasks[0]=Math.max(Number(S.flasks[0])||0,Math.ceil(FLASKS[0].max*.75));
+  S.flasks[0]=Math.max(Number(S.flasks[0])||0,Math.ceil(flaskMax(0)*.75));
   enterZone(S.wp.watch?'watch':'twilight');
   saveCur(true);
 }
@@ -1064,7 +1064,8 @@ function hit(m,d,gem){
   m.hp-=d;wake(m);m.flash=.12;
   sfx(crit?'crit':'hit');
   AU.addHeat(.3);
-  burst(m.x,m.y,8,'#8e1118',6,50,0,30,120,1.4);
+  const impactColor=gem&&GEMS[gem.k]?GEMS[gem.k].c:'#8e1118';
+  burst(m.x,m.y,8,impactColor,6,50,0,30,120,1.4);
   const lc=((gem&&gem.sup&&gem.sup.indexOf('leech')>=0)?.03:0)+(B.leech||0)/100;
   if(lc>0)P.hp=Math.min(maxHp(),P.hp+d*lc);
   fx.push({x:m.x,y:m.y-12,t:.55,txt:Math.round(d),c:crit?'#ffe04d':'#eee'});
@@ -1079,7 +1080,7 @@ function hit(m,d,gem){
     S.xp+=m.xp;
     // Фляги: только 2
     for(let i=0;i<FLASKS.length;i++){
-      S.flasks[i]=Math.min(FLASKS[i].max, S.flasks[i]+(m.boss?FLASKS[i].max:1));
+      S.flasks[i]=Math.min(flaskMax(i), S.flasks[i]+(m.boss?flaskMax(i):1));
     }
     for(const gm of S.gems){
       if(!gm||!gm.k)continue;
@@ -1135,11 +1136,11 @@ function castGem(i){
   const gem=S.gems[i];if(!gem||!gem.k)return false;
   const G=GEMS[gem.k];
   if(gcd[i]>0)return false;
-  if(P.mana<G.mana)return false;
+  if(P.mana<G.mana){say('Недостаточно маны');sfx('deny');return false;}
   const area=(1+(B.aoe||0)/100)*(gem.sup&&gem.sup.indexOf('wide')>=0?1.35:1);
   const range=G.t==='melee'?62*area:G.t==='nova'?95*area:230;
   const tgt=nearAll(P.x,P.y,range).filter(m=>see(P,m));
-  if(!tgt.length)return false;
+  if(!tgt.length){say('Нет цели в радиусе умения');return false;}
   const dmg=calcDmg(gem);
   P.atk=.3;P.face=(tgt[0].x-P.x)-(tgt[0].y-P.y)>0?1:-1;
   P.mana-=G.mana;
@@ -1216,12 +1217,13 @@ function doDash(){
 function useFlask(i){
   const f=FLASKS[i];
   if(!S||S.flasks[i]<=0){sfx('deny');return;}
-  if(f.k==='hp'){if(P.hp>=maxHp()){sfx('deny');return;}P.hp=Math.min(maxHp(),P.hp+maxHp()*f.heal);}
-  else if(f.k==='mp'){if(P.mana>=maxMana()){sfx('deny');return;}P.mana=maxMana();}
+  if(f.k==='hp'){if(P.hp>=maxHp()){sfx('deny');say('Здоровье уже полное');return;}const bonus=Math.min(.24,(Number(S.flaskUpgrades&&S.flaskUpgrades.hp)||0)*.12);P.hp=Math.min(maxHp(),P.hp+maxHp()*Math.min(.86,f.heal+bonus));}
+  else if(f.k==='mp'){if(P.mana>=maxMana()){sfx('deny');say('Мана уже полная');return;}P.mana=maxMana();}
   else if(f.k==='spd')P.buffSpd=f.dur;
   else if(f.k==='arm')P.buffArm=f.dur;
   S.flasks[i]--;sfx('flask');
   fx.push({x:P.x,y:P.y-16,t:.6,txt:f.n.split(' ')[0],c:f.c});
+  saveCur();
 }
 
 /* ============ СУПЕР ============ */
@@ -1914,6 +1916,7 @@ function draw(){
 
 /* ============ HUD ============ */
 let HUD={skills:[],flasks:[]};
+let worldPointerId=null;
 const ORB_R=26;
 function layoutHUD(){
   const s=32,gap=4,count=6,tot=count*s+(count-1)*gap,x0=(VW-tot)/2,y0=VH-116;
@@ -2037,7 +2040,7 @@ function drawHUD(now){
   // Стеклянные фляги с цветной жидкостью.
   for(let i=0;i<FLASKS.length;i++){
     const fl=HUD.flasks[i], f=FLASKS[i];
-    const have=S.flasks[i]||0, max=f.max;
+    const have=S.flasks[i]||0, max=flaskMax(i);
     const cx=fl.x+fl.w/2,top=fl.y+4,bottom=fl.y+fl.h-3,ratio=clamp(have/max,0,1),fillH=Math.round((fl.h-12)*ratio);
     g.fillStyle='#17100c';g.beginPath();g.moveTo(cx-5,top+3);g.lineTo(cx+5,top+3);g.lineTo(cx+8,bottom-5);g.quadraticCurveTo(cx+8,bottom,cx,bottom);g.quadraticCurveTo(cx-8,bottom,cx-8,bottom-5);g.closePath();g.fill();
     g.save();g.beginPath();g.moveTo(cx-5,top+3);g.lineTo(cx+5,top+3);g.lineTo(cx+8,bottom-5);g.quadraticCurveTo(cx+8,bottom,cx,bottom);g.quadraticCurveTo(cx-8,bottom,cx-8,bottom-5);g.closePath();g.clip();g.fillStyle=f.c;g.fillRect(fl.x+1,bottom-fillH,fl.w-2,fillH);g.fillStyle='rgba(255,255,255,.2)';g.fillRect(fl.x+4,top+4,2,fl.h-12);g.restore();
@@ -2213,7 +2216,7 @@ function renderTownNpc(id){
     const state=S.quests[q.id]||{};const done=!!state.done,accepted=!!state.accepted;
     h+=`<div class="quest${done?' done':''}">
       <b>${done?'✓ ':accepted?'◆ ':'○ '}${q.n}</b>
-      <span>${q.d}</span>
+      <span>${q.d}${q.type==='kill'&&accepted&&!done?' · '+(state.progress||0)+'/'+q.count:''}</span>
       <small style="color:${done?'#80c98b':accepted?'#d6b77a':'#a99b84'}">${done?'Выполнено':accepted?'Задание принято':'Можно принять у этого жителя'}</small>
       ${!done&&!accepted?`<div class="row"><button onclick="acceptQuest('${q.id}')">Принять задание</button></div>`:''}
     </div>`;
@@ -2247,6 +2250,7 @@ function refreshPanel(){
   else if(panelOpen==='map') renderMap();
   else if(panelOpen==='npc') renderTownNpc(activeTownNpc||'tarkleigh');
   else if(panelOpen==='settings') renderSettings();
+  else if(panelOpen==='flask-reward') openFlaskReward();
   else if(panelOpen==='ranks') renderLeaderboard();
 }
 
@@ -2823,14 +2827,18 @@ cv.addEventListener('pointerdown',e=>{
   }
   const now=performance.now();
   if(S.super&&now-lastWorldTap<380){lastWorldTap=0;joy=null;tapMove=null;pendingShopTarget=null;trySuper();return;}
-  lastWorldTap=now;pendingShopTarget=null;
+  if(worldPointerId!==null)return;
+  lastWorldTap=now;pendingShopTarget=null;worldPointerId=e.pointerId;
   pointerDownPos={x,y};pointerDragged=false;
   const sx=x-(VW/2-camX),sy=y-(VH/2-camY);
   pendingWorldMove={x:sx+2*sy,y:2*sy-sx};joy=null;
   try{cv.setPointerCapture(e.pointerId);}catch(err){}
 },{passive:false});
+cv.addEventListener('touchstart',e=>{if(e.touches.length>1)e.preventDefault();},{passive:false});
+['gesturestart','gesturechange','gestureend'].forEach(name=>window.addEventListener(name,e=>e.preventDefault(),{passive:false}));
+cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('pointermove',e=>{
-  if(!pointerDownPos)return;
+  if(!pointerDownPos||e.pointerId!==worldPointerId)return;
   const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*VW,y=(e.clientY-r.top)/r.height*VH;
   if(!pointerDragged&&Math.hypot(x-pointerDownPos.x,y-pointerDownPos.y)>7)pointerDragged=true;
   if(pointerDragged)joy={sx:pointerDownPos.x,sy:pointerDownPos.y,x,y};
@@ -2840,16 +2848,16 @@ cv.addEventListener('pointerup',e=>{
     const press=skillPress;skillPress=null;
     if(skillPressTimer){clearTimeout(skillPressTimer);skillPressTimer=null;}
     if(press.long){showSkillInfo(press.slot);return;}
-    if(press.slot===5)trySuper();
-    else if(S.gems[press.slot]&&S.gems[press.slot].k)castGem(press.slot);
+    if(press.slot===5)trySuper();else if(S.gems[press.slot]&&S.gems[press.slot].k)castGem(press.slot);
     return;
   }
+  if(e.pointerId!==worldPointerId)return;
   if(pointerDownPos&&!pointerDragged&&pendingWorldMove)tapMove=pendingWorldMove;
-  pointerDownPos=null;pointerDragged=false;pendingWorldMove=null;joy=null;
+  worldPointerId=null;pointerDownPos=null;pointerDragged=false;pendingWorldMove=null;joy=null;
 });
-cv.addEventListener('pointercancel',()=>{
-  if(skillPressTimer){clearTimeout(skillPressTimer);skillPressTimer=null;}
-  skillPress=null;pointerDownPos=null;pointerDragged=false;pendingWorldMove=null;joy=null;tapMove=null;pendingShopTarget=null;lastWorldTap=0;
+cv.addEventListener('pointercancel',e=>{
+  if(skillPress&&e.pointerId===skillPress.pointerId){skillPress=null;if(skillPressTimer){clearTimeout(skillPressTimer);skillPressTimer=null;}}
+  if(e.pointerId===worldPointerId){worldPointerId=null;pointerDownPos=null;pointerDragged=false;pendingWorldMove=null;joy=null;tapMove=null;pendingShopTarget=null;lastWorldTap=0;}
 });
 
 /* --- Кнопки меню --- */
