@@ -33,7 +33,25 @@ p{color:#a2967c;margin:4px 0;font-size:13px}
  .wrap{width:min(100%,560px);max-width:560px;margin:0 auto;text-align:center}
 .wrap>h1,.wrap>p{text-align:center}
 .wrap>.row{justify-content:center}
-.wrap .item-card,.wrap .quest,.wrap .leader-row{text-align:left}
+ .wrap .item-card,.wrap .quest,.wrap .leader-row{text-align:left}
+.title{width:min(100%,560px);padding:18px 0 26px;text-align:center}
+#panel{background:radial-gradient(ellipse at 50% 12%,rgba(72,49,28,.97),rgba(15,12,10,.985) 48%,rgba(4,4,4,.99) 100%)}
+.town-dialog{position:relative;max-width:560px;margin:clamp(12px,5vh,48px) auto;padding:clamp(14px,3vw,24px);border:1px solid #9a794b;background:linear-gradient(145deg,rgba(37,28,20,.98),rgba(9,8,7,.99));box-shadow:0 12px 40px #000b,inset 0 0 0 3px #100c08,inset 0 0 28px #a77a3514;text-align:left}
+.town-dialog:before,.town-dialog:after{content:'✦';position:absolute;color:#c9a66a;font-size:13px;text-shadow:0 0 8px #b67a36;top:8px}.town-dialog:before{left:10px}.town-dialog:after{right:10px}
+.town-dialog>p:first-of-type{padding:14px 15px;margin:16px 0;background:linear-gradient(90deg,#18130e,#21190f 50%,#18130e);border-top:1px solid #80613a;border-bottom:1px solid #80613a;color:#e5d6b8!important;font:15px/1.7 Georgia,serif;text-align:left}
+.town-dialog h1{font:700 clamp(23px,6vw,32px) Georgia,serif;letter-spacing:.5px;color:#e8c995;text-shadow:0 2px 3px #000,0 0 16px #9a632744}
+.town-dialog h2{margin-top:20px;text-align:left}
+.town-dialog .quest{padding:11px 12px;background:linear-gradient(110deg,#211a12,#0d0b09);border:1px solid #5b472e;border-left:3px solid #9a7745}
+.town-dialog .quest b{font:700 14px Georgia,serif;color:#e7c68c}
+.town-dialog .quest span{display:block;color:#b9aa8e;line-height:1.5;margin:5px 0}
+.town-dialog .row{justify-content:flex-start}
+.town-dialog .por{background:radial-gradient(circle at 50% 25%,#57412a,#100c08 72%);box-shadow:0 0 14px #c08d4b22}
+.char-card .info{text-align:left}
+.char-card .info span{line-height:1.45}
+.cls-grid{align-items:stretch}
+.cls-card{text-align:left}
+.cls-card:before{display:none}
+.item-card .top{ text-align:left }
 #panel{scroll-padding-top:calc(18px + env(safe-area-inset-top))}
 #gearStrip{display:none!important}
 .settings-wrap .volume-label{display:flex;justify-content:space-between;gap:10px;color:#d9c59e;font-size:12px;margin:6px 0}
@@ -2470,7 +2488,7 @@ function renderTownNpc(id){
   const n=TOWN_NPCS[id];if(!n||!S)return;
   const ids=NPC_QUESTS[id]||[];
   let h=`<div class="wrap town-dialog">
-    <div class="row" style="align-items:center;gap:12px">
+    <div class="row" style="align-items:center;gap:12px;border-bottom:1px solid #80613a;padding-bottom:12px">
       <div class="por" style="color:${n.color};border:1px solid ${n.color}"><img style="width:44px;height:54px;object-fit:contain;image-rendering:pixelated" src="${(NPC_SPR[id]||SPR.witch).toDataURL()}" alt=""></div>
       <div style="flex:1"><h1 style="margin:0">${n.name}</h1><small>${n.role}</small></div>
       <button onclick="closePanel()">✕</button>
