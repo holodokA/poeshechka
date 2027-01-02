@@ -141,11 +141,7 @@ svg{width:100%;display:block;margin:auto;touch-action:manipulation}
 .hotbar-row{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
 #err{position:fixed;inset:0;z-index:99;background:#0a0505f2;color:#ffb3a0;padding:20px;font:12px monospace;overflow:auto;display:none;white-space:pre-wrap}
 @media(min-width:700px){#panel{left:50%;right:auto;width:min(760px,100%);transform:translateX(-50%);border-left:1px solid #493723;border-right:1px solid #493723}}
- .tree-viewport{width:100%;overflow:auto;max-height:68vh;padding:4px 0 10px;overscroll-behavior:contain;touch-action:pan-x pan-y;scrollbar-color:#6d5130 #090706}
-.tree-wrap{max-width:900px!important}.tree-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:7px 12px;font-size:11px}.tree-key-legend{display:flex;justify-content:center;flex-wrap:wrap;gap:12px;color:#b9a17c;font-size:10px;margin:8px 0 16px}.tree-viewport svg{background:radial-gradient(circle at 50% 50%,#342317 0,#17100b 38%,#080706 78%);border:1px solid #76562f;box-shadow:inset 0 0 35px #000b,0 8px 30px #0008;border-radius:50%;}
- .tree-viewport svg{width:min(760px,94vw);min-width:680px;max-width:none;margin:8px auto;background:radial-gradient(circle at 50% 50%,#1a120b,#080706);border:0;border-radius:0}
-.tree-viewport{width:100%;overflow-x:auto;overflow-y:hidden;padding:4px 0 10px;overscroll-behavior-x:contain;scrollbar-color:#6d5130 #090706}
-.tree-viewport svg{width:540px;max-width:none;margin:8px auto;background:radial-gradient(circle at 50% 50%,#1a120b,#080706);border:0;border-radius:0}
+ .tree-wrap{width:min(100%,760px)!important;max-width:760px!important;margin:0 auto;padding-bottom:calc(22px + env(safe-area-inset-bottom))}.tree-viewport{width:100%;max-height:58dvh;min-height:260px;overflow:auto;overscroll-behavior:contain;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch;scrollbar-color:#8a693e #090706;display:flex;align-items:center;justify-content:center;padding:8px 4px 14px;border:1px solid #5b4328;background:radial-gradient(circle at 50% 50%,#21170e,#090706 76%)}.tree-viewport svg{display:block;width:min(100%,560px);height:auto;min-width:0;max-width:560px;flex:0 0 auto;margin:0 auto;touch-action:pan-x pan-y;background:transparent;border:0;border-radius:0;overflow:visible}.tree-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:7px 12px;font-size:11px}.tree-key-legend{display:flex;justify-content:center;flex-wrap:wrap;gap:12px;color:#b9a17c;font-size:10px;margin:8px 0 16px}#panel:has(.tree-wrap){overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}.tree-wrap .row{position:sticky;top:0;z-index:2;background:#100c09ef;padding:5px 0}
 .cinematic{position:fixed;inset:0;z-index:30;display:none;overflow:hidden;background:#050609;color:#eadcc4}
 .cinematic.show{display:block}
 .cinematic-scene{position:absolute;inset:0;overflow:hidden;background:linear-gradient(180deg,#121923 0%,#28323a 43%,#172329 62%,#070b0e 100%);animation:cinematic-drift 10s ease-in-out both}
@@ -1130,6 +1126,11 @@ function dropLoot(m){
   addBlood(m.x,m.y,m.boss?1.8:.8);
   const coinCount=Math.max(1,Math.round((m.gold||1)*(m.boss?8:m.rare?2:1)));
   spawnDrop(m.x+rr(-5,5),m.y+rr(-5,5),'normal','gold',coinCount);
+  // Первый элитный противник гарантированно знакомит игрока с камнями поддержки.
+  if(m.elite&&!S.firstSupportAwarded){
+    S.firstSupportAwarded=true;spawnDrop(m.x+rr(-4,4),m.y-5,'magic','sup');
+    fx.push({x:m.x,y:m.y-20,t:1.15,txt:'КАМЕНЬ ПОДДЕРЖКИ',c:'#c59aff'});sfx('drop_rare');saveCur(true);
+  }
   if(m.elite && !S.super){
     S.super={k:'super_ash',lv:1};
     spawnDrop(m.x,m.y,'unique','super','super_ash');
@@ -2971,24 +2972,27 @@ function renderTree(){
   for(const br of BRANCHES){const a=coords[br.id];svg+='<line x1="'+cx+'" y1="'+cy+'" x2="'+a[0][0]+'" y2="'+a[0][1]+'" stroke="'+br.col+'55" stroke-width="3"/>';for(let k=0;k<4;k++)svg+='<line x1="'+a[k][0]+'" y1="'+a[k][1]+'" x2="'+a[k+1][0]+'" y2="'+a[k+1][1]+'" stroke="'+br.col+'66" stroke-width="3"/>';}
   svg+='<circle cx="'+cx+'" cy="'+cy+'" r="26" fill="#21180f" stroke="#d4ae6c" stroke-width="4"/><circle cx="'+cx+'" cy="'+cy+'" r="14" fill="#8b6636"/><path d="M380 360v40M360 380h40" stroke="#f2d69a" stroke-width="4"/>';
   for(const br of BRANCHES){const p=coords[br.id][0];if((TREE_CLASS_START[S.cls]||[]).includes(br.id))svg+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="20" fill="none" stroke="#f4d68a" stroke-width="2" stroke-dasharray="3 3"/>';}
-  for(const n of TREE){const br=BRANCHES.find(b=>b.id===n.b),pos=coords[n.b][n.i-1],taken=S.tree.includes(n.id),reqOk=treeNodeUnlocked(n),can=!taken&&reqOk&&pts>0,r=n.keystone?21:n.big?17:10,fill=taken?br.col:can?br.col+'77':'#17120e',stroke=taken?'#fff0c8':can?'#f0d18a':'#59452d';
-    svg+='<g style="cursor:'+(can?'pointer':'default')+'" onclick="'+(can?'takeNode(\''+n.id+'\')':'')+'"><circle cx="'+pos[0]+'" cy="'+pos[1]+'" r="'+(r+3)+'" fill="#080706"/><circle cx="'+pos[0]+'" cy="'+pos[1]+'" r="'+r+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+(taken?3:2)+'"/><text x="'+pos[0]+'" y="'+(pos[1]+4)+'" text-anchor="middle" font-size="'+(n.big||n.keystone?12:9)+'" fill="#f3e5c7" pointer-events="none">'+esc(n.keystone?'✦':n.big?'◆':n.n[0])+'</text><title>'+esc(n.n)+' · '+esc(n.d||('+'+n.v+' '+n.stat))+'</title></g>';}
+  for(const n of TREE){const br=BRANCHES.find(b=>b.id===n.b),pos=coords[n.b][n.i-1],taken=S.tree.includes(n.id),reqOk=treeNodeUnlocked(n),can=!taken&&reqOk&&pts>0,r=n.keystone?25:n.big?21:15,fill=taken?br.col:can?br.col+'77':'#17120e',stroke=taken?'#fff0c8':can?'#f0d18a':'#59452d';
+    svg+='<g style="cursor:'+(can?'pointer':'default')+';touch-action:manipulation" onclick="'+(can?'takeNode(\''+n.id+'\')':'')+'"><circle cx="'+pos[0]+'" cy="'+pos[1]+'" r="'+(r+8)+'" fill="transparent" pointer-events="all"/><circle cx="'+pos[0]+'" cy="'+pos[1]+'" r="'+(r+3)+'" fill="#080706"/><circle cx="'+pos[0]+'" cy="'+pos[1]+'" r="'+r+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+(taken?3:2)+'"/><text x="'+pos[0]+'" y="'+(pos[1]+4)+'" text-anchor="middle" font-size="'+(n.big||n.keystone?13:11)+'" fill="#f3e5c7" pointer-events="none">'+esc(n.keystone?'✦':n.big?'◆':n.n[0])+'</text><title>'+esc(n.n)+' · '+esc(n.d||('+'+n.v+' '+n.stat))+'</title></g>';}
   svg+='</svg>';
   const labels=BRANCHES.map(br=>'<span title="'+esc(br.desc||br.nm)+'" style="color:'+br.col+'">● '+esc(br.nm)+'</span>').join(' · ');
   const starts=(TREE_CLASS_START[S.cls]||[]).map(id=>BRANCHES.find(b=>b.id===id)?.nm).filter(Boolean).join(' · ');
   let h='<div class="wrap tree-wrap"><h1>Пассивное древо изгнанника</h1><p>Большая сеть специализаций: урон, стихии, критические удары и выживание.</p><p>Старт класса: <b style="color:#f0d18a">'+esc(starts)+'</b> · Свободно: <b style="color:#ffe2a0">'+pts+'</b></p><div class="row"><button onclick="closePanel()">← Назад в игру</button></div><div class="tree-viewport">'+svg+'</div><p class="tree-legend">'+labels+'</p><div class="tree-key-legend"><span>● Малый узел</span><span>◆ Большая специализация</span><span>✦ Ключевая пассивка</span></div><h2>Изученные умения ('+S.tree.length+'/'+TREE.length+')</h2>';
   if(!S.tree.length)h+='<p>Выбери подсвеченный узел, чтобы начать собирать билд.</p>';else S.tree.forEach(id=>{const n=TREE_MAP[id];if(n)h+='<div class="cur-card" style="margin:4px 0">◈ '+esc(n.n)+' · <span style="color:#ffe04d">'+esc(n.d||('+'+n.v+' '+n.stat))+'</span></div>';});
   h+='</div>';
-  if(pendingNode){const n=TREE_MAP[pendingNode],statNames={dmg:'урон',hp:'здоровье',mana:'мана',crit:'шанс критического удара',critMulti:'множитель крита',spd:'скорость',armor:'броня',cdr:'перезарядка',leech:'вампиризм',aoe:'радиус области',flat:'базовый урон',melee:'урон ближнего боя',proj:'урон снарядами',spell:'урон заклинаний',fire:'урон огнём',cold:'урон холодом',lightning:'урон молнией',chaos:'урон хаосом',dot:'постепенный урон',ailment:'урон эффектами'};h+='<div class="item-card" style="margin-top:12px"><h2>Подтвердить вложение?</h2><b style="color:#f0d8a4">'+esc(n.n)+'</b><p>'+(n.d||('+'+n.v+' '+(statNames[n.stat]||n.stat)))+'</p><div class="acts"><button onclick="confirmNode()">Вложить очко</button><button onclick="cancelNode()">Отмена</button></div></div>';}
+
   $('panel').innerHTML=h;$('panel').style.display='block';panelOpen='tree';
 }
 function takeNode(id){
-  const n=TREE_MAP[id]; if(!n)return;
-  if(S.tree.indexOf(id)>=0)return;
-  if(pointsAvail()<=0){sfx('deny');return;}
-  if(!treeNodeUnlocked(n)){sfx('deny');return;}
-  pendingNode=id;
-  renderTree();
+  const n=TREE_MAP[id]; if(!n||!S)return;
+  S.tree=Array.isArray(S.tree)?S.tree:[];
+  if(S.tree.includes(id))return;
+  if(pointsAvail()<=0){sfx('deny');say('Нет очков пассивных умений');return;}
+  if(!treeNodeUnlocked(n)){sfx('deny');say('Сначала изучи предыдущий узел ветки');return;}
+  // Одно касание сразу вкладывает очко — подтверждение под большим древом неудобно на телефоне.
+  S.tree.push(id);pendingNode=null;B=bonuses();
+  if(n.stat==='hp')P.hp=Math.min(maxHp(),P.hp+n.v);
+  haptic();sfx('passive');saveCur(true);say('Изучено: '+n.n);renderTree();
 }
 function cancelNode(){pendingNode=null;renderTree();}
 function confirmNode(){
