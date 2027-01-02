@@ -642,6 +642,13 @@ const ACHIEVEMENTS=[
 ];
 function recordAchievement(state,id){const a=ACHIEVEMENTS.find(x=>x.id===id);if(!a||!state)return false;state.achievements=Array.isArray(state.achievements)?state.achievements:[];if(state.achievements.includes(id))return false;state.achievements.push(id);return true;}
 function unlockAchievement(id){if(!S||!recordAchievement(S,id))return;const a=ACHIEVEMENTS.find(x=>x.id===id);say('Достижение получено: '+a.n);sfx('levelup');fx.push({x:P?P.x:0,y:(P?P.y:0)-24,t:1.1,txt:'ДОСТИЖЕНИЕ',c:'#e6c27b'});saveCur(true);}
+const PRESET_BUILDS=[
+ {id:'ember',n:'Пепельный каратель',d:'Огонь и взрывные удары. Сильный урон по группе.',skills:['fireball','molten_burst','ground_slam']},
+ {id:'storm',n:'Грозовой странник',d:'Цепная молния и стремительные удары.',skills:['arc','storm_burst','lightning_strike']},
+ {id:'hunt',n:'Охотник побережья',d:'Стрелы, яд и град снарядов.',skills:['burning_arrow','poison_arrow','rain_of_arrows']}
+];
+function openBuildChoice(){if(!S||!S.pendingBuildChoice)return;paused=true;panelOpen='build-choice';let h='<div class="wrap"><h1>Камень готового билда</h1><p>Хиллок оставил древний камень. Выбери готовую связку умений — её можно изменить позднее.</p>';for(const b of PRESET_BUILDS){h+='<div class="item-card" style="--ic:#d7b36f"><b style="color:#e4c990">'+b.n+'</b><p>'+b.d+'</p><div class="acts">'+b.skills.map(k=>'<span class="cur-card">'+GEMS[k].n+'</span>').join('')+'</div><button style="margin-top:8px" onclick="applyPresetBuild(\''+b.id+'\')">Выбрать этот билд</button></div>';}h+='</div>';$('panel').innerHTML=h;$('panel').style.display='block';}
+function applyPresetBuild(id){const b=PRESET_BUILDS.find(x=>x.id===id);if(!S||!b)return;for(let i=0;i<5;i++){const old=S.gems[i];if(old&&old.k){S.gemBag.push({k:old.k,lv:old.lv||1});for(const sk of(old.sup||[]))S.supBag.push(sk);}}S.gems=[null,null,null,null,null];b.skills.forEach((k,i)=>S.gems[i]={k,lv:1,xp:0,sup:[]});S.pendingBuildChoice=false;S.buildPreset=id;S.super=S.super||{k:'super_ash',lv:1};saveCur(true);sfx('levelup');say('Готовый билд установлен: '+b.n);closePanel();renderGearStrip();}
 function openFlaskReward(){
   if(!S||!S.pendingFlaskReward)return;paused=true;panelOpen='flask-reward';
   const up=S.flaskUpgrades||{hp:0,mp:0};
@@ -1309,6 +1316,7 @@ function update(dt){
   }
   if(paused||!S||!P)return;
   B=bonuses();
+  gearStripTimer-=dt;if(gearStripTimer<=0){renderGearStrip();gearStripTimer=.65;}
   const mx=maxHp(),mm=maxMana();
   if(!Number.isFinite(Number(P.hp)))P.hp=mx;if(!Number.isFinite(Number(P.mana)))P.mana=mm;
   P.hp=clamp(Number(P.hp),0,mx);P.mana=clamp(Number(P.mana),0,mm);
@@ -2302,6 +2310,7 @@ function refreshPanel(){
   else if(panelOpen==='map') renderMap();
   else if(panelOpen==='npc') renderTownNpc(activeTownNpc||'tarkleigh');
   else if(panelOpen==='settings') renderSettings();
+  else if(panelOpen==='build-choice') openBuildChoice();
   else if(panelOpen==='flask-reward') openFlaskReward();
   else if(panelOpen==='ranks') renderLeaderboard();
 }
@@ -2373,6 +2382,7 @@ function selectChar(id){
   CUR_ID=id; S=c.state; normState(S);
   ensureP();
   B=bonuses();
+  renderGearStrip();
   P.hp=maxHp(); P.mana=maxMana();
   closePanel();
   enterZone(S.zone);
@@ -2389,6 +2399,12 @@ function doCreate(){
 }
 
 /* --- Персонаж (статы + экипировка) --- */
+function equipScore(it){if(!it||!Array.isArray(it.aff))return 0;const w={dmg:1.4,hp:.22,mana:.18,crit:2.4,cdr:2.2,spd:2.5,leech:4,aoe:1.2,armor:1.1,flat:2.2};return it.aff.reduce((v,a)=>v+(Number(a.v)||0)*(w[a.k]||0),0);}
+function renderGearStrip(){
+  const el=$('gearStrip');if(!el)return;if(!S){el.style.display='none';return;}el.style.display='flex';
+  const slots=[['weapon','⚔','ОРУЖИЕ'],['armor','▣','БРОНЯ'],['ring','◉','КОЛЬЦО'],['amulet','✧','АМУЛЕТ']];
+  el.innerHTML=slots.map(([key,ico,label])=>{const it=S.eq&&S.eq[key],base=equipScore(it),best=(S.inv||[]).filter(x=>x.slot===key).sort((a,b)=>equipScore(b)-equipScore(a))[0],up=!!best&&equipScore(best)>base+.5;const color=it?(RAR[it.rarity]||RAR.normal).c:'#74634a';return '<button class="gear-chip '+(up?'upgrade':'')+'" style="--gear:'+(up?'#b9e889':color)+'" onclick="openPanel(\'menu\')" title="'+(up?'Есть улучшение: '+esc(best.name):it?esc(it.name):'Пустой слот')+'"><b>'+(it?esc(it.ico||ico):ico)+'</b><small>'+label+'</small></button>';}).join('');
+}
 function renderCharSheet(){
   if(!S){renderCharList();return;}
   const cl=CLASSES[S.cls];
@@ -2444,6 +2460,7 @@ function renderCharSheet(){
   $('panel').innerHTML=h;
   $('panel').style.display='block';
   panelOpen='menu';
+  renderGearStrip();
 }
 
 /* --- Инвентарь --- */
@@ -2960,7 +2977,7 @@ $('bRanks').onclick=()=>{if(panelOpen==='ranks'){closePanel();return;}openPanel(
 $('bSettings').onclick=()=>openPanel('settings');
 
 /* ============ ИГРОВОЙ ЦИКЛ ============ */
-let autoSkillTimer=0,autoSkillCursor=0;
+let autoSkillTimer=0,autoSkillCursor=0,gearStripTimer=0;
 let lastT=performance.now();
 function loop(t){
   const dt=Math.min(.05,(t-lastT)/1000);
