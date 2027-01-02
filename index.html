@@ -146,6 +146,7 @@ svg{width:100%;display:block;margin:auto;touch-action:manipulation}
   <button id="bTree" title="Пассивное древо" aria-label="Пассивное древо"><svg class="ui-icon" viewBox="0 0 24 24"><path d="M12 3v17M12 8 6 5M12 12l7-4M12 16l-6 4" fill="none" stroke="#b99b68" stroke-width="2"/><circle cx="12" cy="3" r="2" fill="#e0bf79"/><circle cx="6" cy="5" r="2" fill="#739e74"/><circle cx="19" cy="8" r="2" fill="#8a6bb2"/><circle cx="6" cy="20" r="2" fill="#bd765c"/><circle cx="12" cy="12" r="2.2" fill="#e0bf79"/></svg></button>
   <button id="bMap" title="Карта" aria-label="Карта"><svg class="ui-icon" viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3z" fill="#9b825d" stroke="#17110b" stroke-width="1.5"/><path d="M9 4v14m6-12v14" stroke="#e0c895" stroke-width="1.5"/><path d="m5 9 2-1m10 5 3-2" stroke="#55432e" stroke-width="1.5"/></svg></button>
   <button id="bRanks" title="Таблица игроков" aria-label="Таблица игроков"><svg class="ui-icon" viewBox="0 0 24 24"><path d="m4 5 4 3 4-5 4 5 4-3-2 10H6z" fill="#bd9b5b" stroke="#17110b" stroke-width="1.5"/><path d="M6 17h12v3H6z" fill="#78552f"/><path d="M9 18v1m6-1v1" stroke="#e8d2a0"/></svg></button>
+  <button id="bSettings" title="Настройки звука" aria-label="Настройки звука"><svg class="ui-icon" viewBox="0 0 24 24"><path d="M10 2h4l1 3 2 1 3-1 2 4-2 2v3l2 2-2 4-3-1-2 1-1 3h-4l-1-3-2-1-3 1-2-4 2-2v-3L2 9l2-4 3 1 2-1z" fill="#8a7656" stroke="#17110b" stroke-width="1.2"/><circle cx="12" cy="12" r="4" fill="#17130e" stroke="#d7bb84" stroke-width="1.5"/></svg></button>
 </div>
 <div id="gearStrip" aria-label="Экипировка персонажа"></div>
 <div id="cinematic" class="cinematic" aria-hidden="true"><div class="cinematic-scene" id="cinematicScene" data-phase="0"><div class="cinematic-sun"></div><div class="cinematic-fog"></div><div class="cinematic-sea"></div><div class="cinematic-ship"></div><div class="cinematic-mast"></div><div class="cinematic-beast"></div><div class="cinematic-grain"></div></div><div class="cinematic-caption"><small>ПЕПЕЛЬНЫЙ ИЗГНАННИК · ПРОЛОГ</small><p id="cinematicText">Последний шторм разорвал корабль...</p><button id="cinematicSkip" type="button">ПРОПУСТИТЬ ПРОЛОГ</button></div></div>
@@ -1532,6 +1533,7 @@ function drawDrop(x,y,d,now){
   else if(d.kind==='sup')ico='✦';
   else if(d.kind==='flask')ico='⚗';
   else if(d.kind==='super')ico='✦';
+  else if(d.kind==='build')ico='✥';
   else if(d.kind==='equip'&&d.item&&d.item.ico)ico=d.item.ico;
 
   g.font='10px "Inter",Arial,sans-serif';
@@ -2112,7 +2114,7 @@ function drawHUD(now){
     g.save();const bottle=()=>{g.beginPath();g.moveTo(cx-6,top+7);g.lineTo(cx-6,top+1);g.lineTo(cx-4,top-1);g.lineTo(cx+4,top-1);g.lineTo(cx+6,top+1);g.lineTo(cx+6,top+7);g.quadraticCurveTo(cx+12,top+12,cx+13,bottom-9);g.quadraticCurveTo(cx+13,bottom,cx,bottom);g.quadraticCurveTo(cx-13,bottom,cx-13,bottom-9);g.quadraticCurveTo(cx-12,top+12,cx-6,top+7);g.closePath();};g.fillStyle='#090807';bottle();g.fill();g.save();bottle();g.clip();const glass=g.createLinearGradient(fl.x,0,fl.x+fl.w,0);glass.addColorStop(0,'#1b1714');glass.addColorStop(.22,'#b7b4a0');glass.addColorStop(.38,'#4c4940');glass.addColorStop(.72,'#171a1a');glass.addColorStop(1,'#a39c83');g.fillStyle=glass;g.fillRect(fl.x,top,fl.w,bottom-top);g.fillStyle=f.c;g.fillRect(fl.x,bottom-fillH,fl.w,fillH);g.fillStyle='rgba(255,245,210,.16)';g.fillRect(fl.x+3,bottom-fillH,fl.w-6,2);g.fillStyle='rgba(255,255,255,.42)';g.fillRect(fl.x+5,top+11,2,fl.h-22);g.fillStyle='rgba(255,255,255,.12)';g.fillRect(fl.x+9,top+15,2,fl.h-25);g.restore();g.fillStyle='#17120c';g.fillRect(cx-7,top-3,14,7);g.fillStyle='#b89a65';g.fillRect(cx-7,top-2,14,2);g.fillRect(cx-7,top+3,14,2);g.fillStyle='#e2c58a';g.fillRect(cx-4,top+1,8,1);g.strokeStyle=have>0?'#d8bd83':'#55452f';g.lineWidth=1.5;bottle();g.stroke();g.strokeStyle='#e4c990';g.beginPath();g.moveTo(cx,top+16);g.lineTo(cx+5,top+21);g.lineTo(cx,top+26);g.lineTo(cx-5,top+21);g.closePath();g.stroke();g.restore();
     g.font='700 7px "Inter",Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';
     g.fillStyle='#000';g.fillText(have,fl.x+fl.w/2+1,fl.y+fl.h+8);
-    g.fillStyle='#ffe9d8';g.fillText(have,fl.x+fl.w/2,fl.y+fl.h+7);
+    g.fillStyle='#ffe9d8';g.fillText(have,fl.x+fl.w/2,fl.y+fl.h-2);
   }
 
   if(skillTipSlot>=0&&performance.now()<skillTipUntil){const gm=skillTipSlot===5?(S.super?{k:'super_ash',lv:S.super.lv||1}:null):S.gems[skillTipSlot];if(gm&&gm.k){const G=GEMS[gm.k],tw=Math.min(204,VW-24),th=43,tx=VW/2-tw/2,ty=VH-ORB_R*2-58;g.fillStyle='rgba(7,7,7,.94)';g.fillRect(tx,ty,tw,th);g.strokeStyle=G.c;g.lineWidth=1.2;g.strokeRect(tx+.5,ty+.5,tw-1,th-1);g.font='700 9px "Inter",Arial,sans-serif';g.textAlign='left';g.textBaseline='top';g.fillStyle=G.c;g.fillText(G.n+' · ур. '+(gm.lv||1),tx+7,ty+5);g.font='8px "Inter",Arial,sans-serif';g.fillStyle='#e4dac7';g.fillText(gemDescription(gm.k),tx+7,ty+19,tw-14);g.fillStyle='#9e9078';const left=skillTipSlot===5?superCd:gcd[skillTipSlot];g.fillText('МАНА '+G.mana+' · '+(left>0?'ОСТАЛОСЬ КД '+left.toFixed(1)+' c':'КД '+G.cd.toFixed(1)+' c'),tx+7,ty+31,tw-14);}}
@@ -2386,6 +2388,7 @@ function selectChar(id){
   P.hp=maxHp(); P.mana=maxMana();
   closePanel();
   enterZone(S.zone);
+  if(S.pendingBuildChoice)setTimeout(()=>{if(S&&S.pendingBuildChoice)openBuildChoice();},250);
   if(!S.introSeen)startIntro();
 }
 function doCreate(){
