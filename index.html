@@ -33,6 +33,7 @@ p{color:#a2967c;margin:4px 0;font-size:13px}
 .wrap{max-width:560px;margin:auto}
 .settings-wrap .volume-label{display:flex;justify-content:space-between;gap:10px;color:#d9c59e;font-size:12px;margin:6px 0}
 .settings-wrap input[type=range]{accent-color:#c39b58;cursor:pointer}
+.ui-icon{width:22px;height:22px;display:block;shape-rendering:crispEdges;filter:drop-shadow(0 1px 1px #000)}
 .leader-board{max-width:640px;margin:auto}
 .leader-row{display:flex;align-items:center;gap:8px;padding:9px;margin:6px 0;background:linear-gradient(110deg,#201b15,#0a0908);border:1px solid #55432e;border-left:3px solid #6b593e}
 .leader-row.rank-1{border-color:#b7954e;background:linear-gradient(110deg,#332817,#100c08);box-shadow:inset 0 0 14px #c69a321a}
@@ -111,18 +112,41 @@ svg{width:100%;display:block;margin:auto;touch-action:manipulation}
 @media(min-width:700px){#panel{left:50%;right:auto;width:min(760px,100%);transform:translateX(-50%);border-left:1px solid #493723;border-right:1px solid #493723}}
 .tree-viewport{width:100%;overflow-x:auto;overflow-y:hidden;padding:4px 0 10px;overscroll-behavior-x:contain;scrollbar-color:#6d5130 #090706}
 .tree-viewport svg{width:540px;max-width:none;margin:8px auto;background:radial-gradient(circle at 50% 50%,#1a120b,#080706);border:0;border-radius:0}
+.tree-viewport{width:100%;overflow-x:auto;overflow-y:hidden;padding:4px 0 10px;overscroll-behavior-x:contain;scrollbar-color:#6d5130 #090706}
+.tree-viewport svg{width:540px;max-width:none;margin:8px auto;background:radial-gradient(circle at 50% 50%,#1a120b,#080706);border:0;border-radius:0}
+.cinematic{position:fixed;inset:0;z-index:30;display:none;overflow:hidden;background:#050609;color:#eadcc4}
+.cinematic.show{display:block}
+.cinematic-scene{position:absolute;inset:0;overflow:hidden;background:linear-gradient(180deg,#121923 0%,#28323a 43%,#172329 62%,#070b0e 100%);animation:cinematic-drift 10s ease-in-out both}
+.cinematic-sun{position:absolute;width:44vw;height:44vw;max-width:220px;max-height:220px;border-radius:50%;left:58%;top:20%;background:radial-gradient(circle,#d5a77a33 0,#bb795c12 47%,transparent 72%);filter:blur(5px)}
+.cinematic-fog{position:absolute;left:-15%;right:-15%;height:34%;bottom:22%;background:linear-gradient(90deg,transparent,rgba(154,174,174,.13),rgba(207,187,154,.08),transparent);filter:blur(15px);animation:fog-drift 8s ease-in-out infinite alternate}
+.cinematic-sea{position:absolute;left:-10%;right:-10%;bottom:-5%;height:43%;background:repeating-linear-gradient(178deg,transparent 0 13px,rgba(141,174,181,.17) 14px 15px,transparent 16px 27px),linear-gradient(180deg,#172e35,#081117 72%);transform:skewY(-2deg);animation:sea-shift 4s ease-in-out infinite alternate}
+.cinematic-ship{position:absolute;left:15%;bottom:29%;width:46%;height:9%;background:#090b0d;clip-path:polygon(0 0,100% 20%,81% 100%,17% 83%);transform:rotate(-8deg);opacity:.86;animation:ship-drift 7s ease-in-out infinite alternate}
+.cinematic-mast{position:absolute;left:35%;bottom:35%;width:3px;height:29%;background:#100f0e;transform:rotate(-9deg);transform-origin:bottom;box-shadow:28px 8px 0 -1px #100f0e}
+.cinematic-beast{position:absolute;right:13%;bottom:26%;width:32%;height:29%;opacity:0;background:linear-gradient(180deg,#171112,#09090b);clip-path:polygon(32% 18%,15% 0,24% 31%,3% 42%,18% 55%,9% 100%,88% 100%,78% 55%,98% 43%,78% 31%,88% 0,62% 20%,51% 6%,43% 23%);filter:drop-shadow(0 0 18px #9f382b);transition:opacity 1.4s}
+.cinematic-scene[data-phase='2'] .cinematic-beast,.cinematic-scene[data-phase='3'] .cinematic-beast{opacity:.9}
+.cinematic-scene[data-phase='3'] .cinematic-beast{transform:translateY(38%) scale(.78);filter:drop-shadow(0 0 24px #a4412d);transition:transform 1.5s,opacity 1s}
+.cinematic-caption{position:absolute;left:8%;right:8%;bottom:12%;text-align:center;text-shadow:0 2px 8px #000;font-family:Georgia,serif}
+.cinematic-caption small{display:block;color:#c49d68;letter-spacing:2px;font:700 9px 'Pixelify Sans',serif;margin-bottom:14px}
+.cinematic-caption p{font:600 clamp(17px,4vw,25px) Georgia,serif;line-height:1.55;color:#f0e3c9;min-height:3em}
+.cinematic-caption button{margin-top:20px;background:rgba(14,12,11,.75);border:1px solid #9b7649;padding:9px 22px;letter-spacing:1px;font:700 10px 'Pixelify Sans',serif}
+.cinematic-grain{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 35%,rgba(0,0,0,.62) 100%);box-shadow:inset 0 0 80px #000}
+@keyframes cinematic-drift{0%{transform:scale(1.05) translateY(0)}100%{transform:scale(1.17) translateY(-1.5%)}}
+@keyframes fog-drift{from{transform:translateX(-4%)}to{transform:translateX(7%)}}
+@keyframes sea-shift{from{background-position:0 0,0 0}to{background-position:28px 0,0 0}}
+@keyframes ship-drift{from{transform:rotate(-8deg) translateY(0)}to{transform:rotate(-5deg) translateY(5px)}}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <div id="top">
   <button id="bMenu" title="Меню">☰</button>
-  <button id="bInv" title="Инвентарь" aria-label="Инвентарь">▣</button>
-  <button id="bGems" title="Камни">💎</button>
-  <button id="bTree" title="Древо">🌳</button>
-  <button id="bMap" title="Карта">🗺</button>
-  <button id="bRanks" title="Таблица игроков" aria-label="Таблица игроков">🏆</button>
+  <button id="bInv" title="Инвентарь" aria-label="Инвентарь"><svg class="ui-icon" viewBox="0 0 24 24"><path d="M7 3h10l2 4 2 2-2 12H5L3 9l2-2z" fill="#806746" stroke="#17110b" stroke-width="1.5"/><path d="M8 4h8l1 4H7zM8 11h8v8H8z" fill="#c7ad7b"/><path d="M10 12h4v5h-4z" fill="#292015"/></svg></button>
+  <button id="bGems" title="Камни умений" aria-label="Камни умений"><svg class="ui-icon" viewBox="0 0 24 24"><path d="M12 2 19 7 17 18 12 22 7 18 5 7z" fill="#4a8f9b" stroke="#17110b" stroke-width="1.5"/><path d="m12 4 4 4-4 11-4-11z" fill="#8ed1c1"/><path d="m12 4 4 4-4 1z" fill="#d9e8ca"/></svg></button>
+  <button id="bTree" title="Пассивное древо" aria-label="Пассивное древо"><svg class="ui-icon" viewBox="0 0 24 24"><path d="M12 3v17M12 8 6 5M12 12l7-4M12 16l-6 4" fill="none" stroke="#b99b68" stroke-width="2"/><circle cx="12" cy="3" r="2" fill="#e0bf79"/><circle cx="6" cy="5" r="2" fill="#739e74"/><circle cx="19" cy="8" r="2" fill="#8a6bb2"/><circle cx="6" cy="20" r="2" fill="#bd765c"/><circle cx="12" cy="12" r="2.2" fill="#e0bf79"/></svg></button>
+  <button id="bMap" title="Карта" aria-label="Карта"><svg class="ui-icon" viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3z" fill="#9b825d" stroke="#17110b" stroke-width="1.5"/><path d="M9 4v14m6-12v14" stroke="#e0c895" stroke-width="1.5"/><path d="m5 9 2-1m10 5 3-2" stroke="#55432e" stroke-width="1.5"/></svg></button>
+  <button id="bRanks" title="Таблица игроков" aria-label="Таблица игроков"><svg class="ui-icon" viewBox="0 0 24 24"><path d="m4 5 4 3 4-5 4 5 4-3-2 10H6z" fill="#bd9b5b" stroke="#17110b" stroke-width="1.5"/><path d="M6 17h12v3H6z" fill="#78552f"/><path d="M9 18v1m6-1v1" stroke="#e8d2a0"/></svg></button>
 </div>
+<div id="cinematic" class="cinematic" aria-hidden="true"><div class="cinematic-scene" id="cinematicScene" data-phase="0"><div class="cinematic-sun"></div><div class="cinematic-fog"></div><div class="cinematic-sea"></div><div class="cinematic-ship"></div><div class="cinematic-mast"></div><div class="cinematic-beast"></div><div class="cinematic-grain"></div></div><div class="cinematic-caption"><small>ПЕПЕЛЬНЫЙ ИЗГНАННИК · ПРОЛОГ</small><p id="cinematicText">Последний шторм разорвал корабль...</p><button id="cinematicSkip" type="button">ПРОПУСТИТЬ ПРОЛОГ</button></div></div>
 <div id="panel"></div>
 <div id="err"></div>
 <script>
@@ -2254,6 +2278,29 @@ function refreshPanel(){
   else if(panelOpen==='ranks') renderLeaderboard();
 }
 
+const INTRO_LINES=[
+  'Последний шторм разорвал корабль. Чёрная вода поглотила крики команды.',
+  'Море выбросило тебя на берег. Среди обломков ещё теплятся чужие костры.',
+  'Из тумана доносится рёв. На песке остаются следы чудовища.',
+  'За спиной — только пепел. Впереди — Застава. Твой путь начинается здесь.'
+];
+let introTimer=null,introEndTimer=null,introActive=false;
+function startIntro(){
+  if(!S||S.introSeen)return;const el=$('cinematic');if(!el)return;
+  if(introTimer)clearInterval(introTimer);if(introEndTimer)clearTimeout(introEndTimer);
+  const scene=$('cinematicScene'),caption=$('cinematicText'),skip=$('cinematicSkip');let phase=0;
+  introActive=true;paused=true;el.classList.add('show');el.setAttribute('aria-hidden','false');
+  const paint=()=>{scene.dataset.phase=String(phase);caption.textContent=INTRO_LINES[phase];phase++;};
+  paint();introTimer=setInterval(()=>{if(phase<INTRO_LINES.length)paint();},2100);
+  skip.textContent='ПРОПУСТИТЬ ПРОЛОГ';skip.onclick=finishIntro;
+  introEndTimer=setTimeout(()=>{skip.textContent='НАЧАТЬ ПУТЬ';},INTRO_LINES.length*2100);
+}
+function finishIntro(){
+  if(introTimer){clearInterval(introTimer);introTimer=null;}if(introEndTimer){clearTimeout(introEndTimer);introEndTimer=null;}
+  const el=$('cinematic');if(el){el.classList.remove('show');el.setAttribute('aria-hidden','true');}
+  introActive=false;if(S){S.introSeen=true;saveCur(true);}paused=false;
+}
+
 /* --- Главное меню (список персонажей) --- */
 function renderCharList(){
   let h=`<div class="title">
@@ -2301,6 +2348,7 @@ function selectChar(id){
   P.hp=maxHp(); P.mana=maxMana();
   closePanel();
   enterZone(S.zone);
+  if(!S.introSeen)startIntro();
 }
 function doCreate(){
   if(CHARS.length>=12){ alert('Максимум 12 персонажей'); return; }
