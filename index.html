@@ -609,6 +609,23 @@ const TREE=[
 const TREE_MAP={};TREE.forEach(n=>TREE_MAP[n.id]=n);
 const TREE_REQ={};TREE.forEach(n=>{TREE_REQ[n.id]=n.i>1?n.b+(n.i-1):null;});
 
+const ACHIEVEMENTS=[
+  {id:'first_character',n:'Пепел и воля',d:'Создать своего первого изгнанника'},
+  {id:'first_boss',n:'Первый трофей',d:'Победить Хиллока на Сумрачном взморье'},
+  {id:'coast_quest',n:'Берег покорён',d:'Завершить первое задание на Побережье'}
+];
+function recordAchievement(state,id){const a=ACHIEVEMENTS.find(x=>x.id===id);if(!a||!state)return false;state.achievements=Array.isArray(state.achievements)?state.achievements:[];if(state.achievements.includes(id))return false;state.achievements.push(id);return true;}
+function unlockAchievement(id){if(!S||!recordAchievement(S,id))return;const a=ACHIEVEMENTS.find(x=>x.id===id);say('Достижение получено: '+a.n);sfx('levelup');fx.push({x:P?P.x:0,y:(P?P.y:0)-24,t:1.1,txt:'ДОСТИЖЕНИЕ',c:'#e6c27b'});saveCur(true);}
+function openFlaskReward(){
+  if(!S||!S.pendingFlaskReward)return;paused=true;panelOpen='flask-reward';
+  const up=S.flaskUpgrades||{hp:0,mp:0};
+  let h='<div class="wrap"><h1>Награда изгнанника</h1><p>Выбери припас: запас соответствующей фляги увеличится на один заряд.</p>';
+  h+='<div class="item-card" style="--ic:#d94c55"><div class="top"><div class="item-ico">♥</div><div style="flex:1"><b style="color:#e87979">Укреплённая фляга жизни</b><small>Ёмкость +1 · исцеление +12% · улучшений: '+(up.hp||0)+'/2</small></div></div><div class="acts"><button onclick="claimFlaskReward(\'hp\')">Выбрать флягу жизни</button></div></div>';
+  h+='<div class="item-card" style="--ic:#5f9fe0"><div class="top"><div class="item-ico">✦</div><div style="flex:1"><b style="color:#83b9e8">Укреплённая фляга маны</b><small>Ёмкость +1 · улучшений: '+(up.mp||0)+'/2</small></div></div><div class="acts"><button onclick="claimFlaskReward(\'mp\')">Выбрать флягу маны</button></div></div></div>';
+  $('panel').innerHTML=h;$('panel').style.display='block';
+}
+function claimFlaskReward(kind){if(!S||!S.pendingFlaskReward||!['hp','mp'].includes(kind))return;const idx=kind==='mp'?1:0;S.flaskUpgrades=S.flaskUpgrades||{hp:0,mp:0};S.flaskUpgrades[kind]=Math.min(2,(Number(S.flaskUpgrades[kind])||0)+1);S.flasks[idx]=flaskMax(idx);S.pendingFlaskReward=null;saveCur(true);sfx('levelup');say('Фляга улучшена!');closePanel();}
+
 /* ---- Задания ---- */
 const QUESTS=[
   {id:'q0',n:'Последний прилив',d:'Одолеть Хиллока на Сумрачном взморье',type:'boss',target:'twilight',rw:{xp:180,pts:1,cur:'alch'}},
@@ -618,7 +635,8 @@ const QUESTS=[
   {id:'q4',n:'Обитатель глубин',d:'Убить древнего краба в Залитом провале',type:'boss',target:'flooded',rw:{xp:620,pts:1,cur:'chaos'}},
   {id:'q5',n:'Пленник тюрьмы',d:'Одолеть Брутуса в Тюрьме',type:'boss',target:'prison',rw:{xp:900,pts:1,cur:'chaos'}},
   {id:'q6',n:'Потерпевший кораблекрушение',d:'Победить капитана Фейргрейвса',type:'boss',target:'graveyard',rw:{xp:1100,pts:1}},
-  {id:'q7',n:'Сирена',d:'Победить Мервейл в её логове',type:'boss',target:'cavern',rw:{xp:1700,pts:2,cur:'exalt'}}
+  {id:'q7',n:'Сирена',d:'Победить Мервейл в её логове',type:'boss',target:'cavern',rw:{xp:1700,pts:2,cur:'exalt'}},
+  {id:'q8',n:'Следы прибоя',d:'Уничтожить 6 тварей на Побережье',type:'kill',target:'coast',count:6,rw:{xp:220,pts:1,flaskChoice:true}}
 ];
 
 /* ---- Фляги: ТОЛЬКО 2 ---- */
@@ -635,7 +653,7 @@ function freshState(cls){
   const st={cls,lvl:1,xp:0,zone:'twilight',tree:[],qpts:0,quests:{q0:{accepted:true},q1:{accepted:true}},
     gems:[null,null,null,null,null],gemBag:[],supBag:[],starterChoice:true,inv:[],cur:{},
     eq:{weapon:null,armor:null,ring:null,amulet:null},
-    flasks:FLASKS.map(f=>f.ch),wp:{},hp:0,mana:0,kills:0,super:null,t:Date.now()};
+    flasks:FLASKS.map(f=>f.ch),flaskUpgrades:{hp:0,mp:0},pendingFlaskReward:null,achievements:[],introSeen:false,wp:{},hp:0,mana:0,kills:0,super:null,t:Date.now()};
   C.gems.forEach((k,i)=>st.gems[i]={k,lv:1,xp:0,sup:[]});
   return st;
 }
@@ -649,6 +667,9 @@ function normState(st){
   st.flasks=st.flasks.slice(0,FLASKS.length);
   while(st.flasks.length<FLASKS.length) st.flasks.push(FLASKS[st.flasks.length].ch);
   st.wp=st.wp||{};st.quests=st.quests||{};st.qpts=st.qpts||0;
+  st.flaskUpgrades=st.flaskUpgrades&&typeof st.flaskUpgrades==='object'?st.flaskUpgrades:{hp:0,mp:0};
+  st.flaskUpgrades.hp=clamp(Math.floor(Number(st.flaskUpgrades.hp)||0),0,2);st.flaskUpgrades.mp=clamp(Math.floor(Number(st.flaskUpgrades.mp)||0),0,2);
+  st.achievements=Array.isArray(st.achievements)?st.achievements:[];st.pendingFlaskReward=st.pendingFlaskReward||null;st.introSeen=!!st.introSeen;
   for(const id of ['q0','q1'])if(!st.quests[id])st.quests[id]={accepted:true};
   if(!CLASSES[st.cls])st.cls='marauder';
   st.lvl=Number.isFinite(Number(st.lvl))?Math.max(1,Math.floor(Number(st.lvl))):1;
@@ -735,6 +756,7 @@ function maxMana(){
   const v=Number(c.mana)+(Math.max(1,Number(S.lvl)||1)-1)*6+(Number(B.mana)||0);
   return Number.isFinite(v)?Math.max(1,Math.round(v)):50;
 }
+function flaskMax(i){const f=FLASKS[i];return f?f.max+Math.max(0,Math.min(2,Number(S&&S.flaskUpgrades&&S.flaskUpgrades[f.k])||0)):0;}
 function needXp(lvl){return Math.floor(45*Math.pow(lvl,1.55));}
 function pointsAvail(){return S?Math.max(0,(S.lvl-1)+S.qpts-S.tree.length):0;}
 function statVal(k){const c=CLASSES[S.cls];return k==='str'?c.str:k==='agi'?c.agi:c.int;}
@@ -1053,6 +1075,7 @@ function hit(m,d,gem){
     if(m.boss||m.rare||m.elite){burst(m.x,m.y,12,'#ffd36a',20,80,1,36,120,2);shake=6;}
     dropLoot(m);
     S.kills++;
+    checkQuest('kill',S.zone);
     S.xp+=m.xp;
     // Фляги: только 2
     for(let i=0;i<FLASKS.length;i++){
@@ -1071,6 +1094,7 @@ function hit(m,d,gem){
       burst(P.x,P.y,6,'#ffd36a',28,90,1,50,90,2);
     }
     if(m.boss){
+      if(m.firstBoss)unlockAchievement('first_boss');
       checkQuest('boss',S.zone);
       // Открываем портал
       if(goal) goal.portalActive=true;
@@ -1223,16 +1247,14 @@ function trySuper(){
 function checkQuest(type,target){
   if(!S)return;
   for(const q of QUESTS){
-    if(S.quests[q.id]?.done||!S.quests[q.id]?.accepted)continue;
-    if(q.type===type && q.target===target){
-      S.quests[q.id]={...S.quests[q.id],done:true,t:Date.now()};
-      if(q.rw.xp)S.xp+=q.rw.xp;
-      if(q.rw.pts)S.qpts+=q.rw.pts;
-      if(q.rw.cur)S.cur[q.rw.cur]=(S.cur[q.rw.cur]||0)+1;
-      say('Задание: '+q.n+' выполнено!');
-      sfx('levelup');
-      saveCur(true);
-    }
+    const state=S.quests[q.id]||{};if(state.done||!state.accepted||q.type!==type||q.target!==target)continue;
+    if(q.type==='kill'){state.progress=Math.min(q.count||1,(Number(state.progress)||0)+1);S.quests[q.id]=state;if(state.progress<(q.count||1)){saveCur();continue;}}
+    S.quests[q.id]=Object.assign({},state,{done:true,t:Date.now()});
+    if(q.rw.xp)S.xp+=q.rw.xp;if(q.rw.pts)S.qpts+=q.rw.pts;if(q.rw.cur)S.cur[q.rw.cur]=(S.cur[q.rw.cur]||0)+1;
+    if(q.rw.flaskChoice)S.pendingFlaskReward=q.id;
+    if(q.id==='q8')unlockAchievement('coast_quest');
+    say('Задание: '+q.n+' выполнено!');sfx('levelup');saveCur(true);
+    if(q.rw.flaskChoice)setTimeout(()=>{if(S&&S.pendingFlaskReward===q.id)openFlaskReward();},350);
   }
 }
 
@@ -2160,7 +2182,7 @@ const TOWN_NPCS={
   bestel:{name:'Бестель',role:'Моряк и рассказчик',color:'#d9b47b',
     lines:'Я сочинил бы балладу о твоём прибытии, да сначала нужно пережить эту ночь. У меня найдётся история о кораблекрушении и капитане, который не пожелал покоиться с миром.'}
 };
-const NPC_QUESTS={tarkleigh:['q0','q1','q4','q5'],nessa:['q2','q3','q7'],bestel:['q6']};
+const NPC_QUESTS={tarkleigh:['q0','q1','q4','q5','q8'],nessa:['q2','q3','q7'],bestel:['q6']};
 function interactTownNpc(id){
   if(!S||!zoneDef.town)return;
   const npc=id?props.find(p=>p.npc===id):props.filter(p=>p.npc)
@@ -2281,6 +2303,7 @@ function doCreate(){
   const inp=$('newName');
   const name=inp?(inp.value||'').trim().slice(0,20):'';
   const c={id:'c'+Date.now().toString(36), name:name||CLASSES[newCls].n, cls:newCls, state:freshState(newCls)};
+  recordAchievement(c.state,'first_character');
   CHARS.push(c); saveAll(true);
   selectChar(c.id);
 }
@@ -2297,6 +2320,9 @@ function renderCharSheet(){
   let h=`<div class="wrap">
     <h1>${esc(cl.n)} · ур. ${S.lvl}</h1>
     <p>${pointsAvail()} очков пассивок · 💰 ${S.gold} · Убито: ${S.kills}</p>
+    ${S.pendingFlaskReward?'<div class="row"><button onclick="openFlaskReward()">Забрать награду-флягу</button></div>':''}
+    <h2>Достижения (${(S.achievements||[]).length}/${ACHIEVEMENTS.length})</h2>
+    ${(S.achievements||[]).map(id=>ACHIEVEMENTS.find(a=>a.id===id)).filter(Boolean).map(a=>'<div class="quest done"><b>✦ '+esc(a.n)+'</b><span>'+esc(a.d)+'</span></div>').join('')||'<p>Первое достижение ждёт тебя на берегу.</p>'}
     <div class="row">
       <button onclick="closePanel()">← Назад в игру</button>
     </div>
