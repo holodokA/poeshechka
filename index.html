@@ -1339,7 +1339,7 @@ function update(dt){
 
   // Автоматическое применение обычных камней по ближайшей видимой цели. Ультимативный слот 6 — только вручную.
   autoSkillTimer=Math.max(0,autoSkillTimer-dt);
-  if(autoSkillTimer<=0){for(let n=0;n<5;n++){const i=(autoSkillCursor+n)%5,gm=S.gems[i];if(!gm||!gm.k||gcd[i]>0)continue;const G=GEMS[gm.k];if(P.mana<G.mana)continue;if(castGem(i)){autoSkillCursor=(i+1)%5;autoSkillTimer=.18;break;}}}
+  if(autoSkillTimer<=0){autoSkillTimer=.12;for(let n=0;n<5;n++){const i=(autoSkillCursor+n)%5,gm=S.gems[i];if(!gm||!gm.k||gcd[i]>0)continue;const G=GEMS[gm.k];if(P.mana<G.mana)continue;if(castGem(i)){autoSkillCursor=(i+1)%5;autoSkillTimer=.2;break;}}}
   // Фляги применяются только по явному нажатию игрока.
   basicAttack();
 
