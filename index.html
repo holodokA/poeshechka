@@ -1126,6 +1126,11 @@ function dropLoot(m){
   addBlood(m.x,m.y,m.boss?1.8:.8);
   const coinCount=Math.max(1,Math.round((m.gold||1)*(m.boss?8:m.rare?2:1)));
   spawnDrop(m.x+rr(-5,5),m.y+rr(-5,5),'normal','gold',coinCount);
+  // Первый элитный противник гарантированно знакомит игрока с камнями поддержки.
+  if(m.elite&&!S.firstSupportAwarded){
+    S.firstSupportAwarded=true;spawnDrop(m.x+rr(-4,4),m.y-5,'magic','sup');
+    fx.push({x:m.x,y:m.y-20,t:1.15,txt:'КАМЕНЬ ПОДДЕРЖКИ',c:'#c59aff'});sfx('drop_rare');saveCur(true);
+  }
   if(m.elite && !S.super){
     S.super={k:'super_ash',lv:1};
     spawnDrop(m.x,m.y,'unique','super','super_ash');
