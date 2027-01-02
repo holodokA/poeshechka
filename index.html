@@ -30,7 +30,30 @@ h1{font-size:clamp(26px,7vw,40px);letter-spacing:1px;color:#f0d8a4;text-shadow:2
 h2{font-size:18px;letter-spacing:.45px;color:#e8c98a;margin:18px 0 8px;padding-bottom:7px;
  border-bottom:1px solid transparent;border-image:linear-gradient(90deg,#9b7443,#4a3421,transparent) 1;text-shadow:0 1px #000}
 p{color:#a2967c;margin:4px 0;font-size:13px}
-.wrap{max-width:560px;margin:auto}
+ .wrap{width:min(100%,560px);max-width:560px;margin:0 auto;text-align:center}
+.wrap>h1,.wrap>p{text-align:center}
+.wrap>.row{justify-content:center}
+ .wrap .item-card,.wrap .quest,.wrap .leader-row{text-align:left}
+.title{width:min(100%,560px);padding:18px 0 26px;text-align:center}
+#panel{background:radial-gradient(ellipse at 50% 12%,rgba(72,49,28,.97),rgba(15,12,10,.985) 48%,rgba(4,4,4,.99) 100%)}
+.town-dialog{position:relative;max-width:560px;margin:clamp(12px,5vh,48px) auto;padding:clamp(14px,3vw,24px);border:1px solid #9a794b;background:linear-gradient(145deg,rgba(37,28,20,.98),rgba(9,8,7,.99));box-shadow:0 12px 40px #000b,inset 0 0 0 3px #100c08,inset 0 0 28px #a77a3514;text-align:left}
+.town-dialog:before,.town-dialog:after{content:'✦';position:absolute;color:#c9a66a;font-size:13px;text-shadow:0 0 8px #b67a36;top:8px}.town-dialog:before{left:10px}.town-dialog:after{right:10px}
+.town-dialog>p:first-of-type{padding:14px 15px;margin:16px 0;background:linear-gradient(90deg,#18130e,#21190f 50%,#18130e);border-top:1px solid #80613a;border-bottom:1px solid #80613a;color:#e5d6b8!important;font:15px/1.7 Georgia,serif;text-align:left}
+.town-dialog h1{font:700 clamp(23px,6vw,32px) Georgia,serif;letter-spacing:.5px;color:#e8c995;text-shadow:0 2px 3px #000,0 0 16px #9a632744}
+.town-dialog h2{margin-top:20px;text-align:left}
+.town-dialog .quest{padding:11px 12px;background:linear-gradient(110deg,#211a12,#0d0b09);border:1px solid #5b472e;border-left:3px solid #9a7745}
+.town-dialog .quest b{font:700 14px Georgia,serif;color:#e7c68c}
+.town-dialog .quest span{display:block;color:#b9aa8e;line-height:1.5;margin:5px 0}
+.town-dialog .row{justify-content:flex-start}
+.town-dialog .por{background:radial-gradient(circle at 50% 25%,#57412a,#100c08 72%);box-shadow:0 0 14px #c08d4b22}
+.char-card .info{text-align:left}
+.char-card .info span{line-height:1.45}
+.cls-grid{align-items:stretch}
+.cls-card{text-align:left}
+.cls-card:before{display:none}
+.item-card .top{ text-align:left }
+#panel{scroll-padding-top:calc(18px + env(safe-area-inset-top))}
+#gearStrip{display:none!important}
 .settings-wrap .volume-label{display:flex;justify-content:space-between;gap:10px;color:#d9c59e;font-size:12px;margin:6px 0}
 .settings-wrap input[type=range]{accent-color:#c39b58;cursor:pointer}
 .ui-icon{width:22px;height:22px;display:block;shape-rendering:crispEdges;filter:drop-shadow(0 1px 1px #000)}
@@ -376,7 +399,8 @@ let pendingDropSfx=null,pendingDropSfxTimer=null;
 const DROP_SFX_RANK={drop_normal:0,drop_currency:1,drop_magic:2,drop_rare:3,drop_unique:4,drop_mirror:5,drop_divine:6};
 function queueDropSfx(d){
   let key='drop_normal';
-  if(d.kind==='cur'&&d.ck==='div') key='drop_divine';
+  if(d.kind==='gold') key='drop_currency';
+  else if(d.kind==='cur'&&d.ck==='div') key='drop_divine';
   else if(d.kind==='cur'&&d.ck==='mirror') key='drop_mirror';
   else if(d.rarity==='divine') key='drop_divine';
   else if(d.rarity==='unique') key='drop_unique';
@@ -1011,12 +1035,15 @@ function spawnDrop(x,y,rarity,forceKind,forceId){
     kind=rarityKey;rarityKey=kind==='gem'?'magic':'unique';
   }
   if(kind&&has(CUR,kind)&&!itemId){itemId=kind;kind='cur';}
-  if(!['cur','gem','sup','super','flask','build','equip',null].includes(kind))kind='equip';
+  if(!['cur','gem','sup','super','flask','build','equip','gold',null].includes(kind))kind='equip';
   if(!kind)kind=Math.random()<.26?'cur':'equip';
 
   const ang=Math.random()*6.28,sp=16+Math.random()*22;
   let d;
-  if(kind==='cur'){
+  if(kind==='gold'){
+    const amount=Math.max(1,Math.round(Number(itemId)||1));
+    d={id:uid++,kind:'gold',amount,x,y,z:8,vx:Math.cos(ang)*sp,vy:Math.sin(ang)*sp,vz:42,t:0,c:'#f0c45b',beam:'#e7b94b',h:48,name:amount+' золотых',rarity:'normal'};
+  }else if(kind==='cur'){
     const keysC=Object.keys(CUR);
     const ck=itemId&&has(CUR,itemId)?itemId:keysC[ri(0,keysC.length-1)];
     const cu=CUR[ck]||CUR.alt;
@@ -1054,6 +1081,8 @@ function spawnDrop(x,y,rarity,forceKind,forceId){
 }
 function dropLoot(m){
   addBlood(m.x,m.y,m.boss?1.8:.8);
+  const coinCount=Math.max(1,Math.round((m.gold||1)*(m.boss?8:m.rare?2:1)));
+  spawnDrop(m.x+rr(-5,5),m.y+rr(-5,5),'normal','gold',coinCount);
   if(m.elite && !S.super){
     S.super={k:'super_ash',lv:1};
     spawnDrop(m.x,m.y,'unique','super','super_ash');
@@ -1382,7 +1411,11 @@ function update(dt){
     }
     if(!d.taken&&d.t>.15&&Math.hypot(P.x-d.x,P.y-d.y)<24){
       d.taken=true;sfx('pickup');haptic();
-      if(d.kind==='cur'){
+      if(d.kind==='gold'){
+        S.gold=Math.max(0,Number(S.gold)||0)+d.amount;
+        say('+'+d.amount+' золота');
+        fx.push({x:P.x,y:P.y-24,t:.8,txt:'+'+d.amount+' 💰',c:'#f4d477'});
+      }else if(d.kind==='cur'){
         S.cur[d.ck]=(S.cur[d.ck]||0)+1;
         say('Сфера: '+d.name);
       }else if(d.kind==='gem'){
@@ -1555,6 +1588,9 @@ function getTiles(th){
     // Каменная крошка, мокрые блики и вкрапления соли — фактура в духе мрачного побережья.
     q.fillStyle='rgba(0,0,0,0.45)';
     for(let x=0;x<TW;x++)q.fillRect(x,TH-1,1,1);
+    // Мелкая каменная крошка и сколы на каждой разновидности тайла.
+    for(let n=0;n<18;n++){const xx=Math.floor(hash(n+v*31,v*7+n)*TW),yy=Math.floor(hash(n+v*13,v*19+n)*TH);if(Math.abs(xx-16)/16+Math.abs(yy-8)/8<.94){q.fillStyle=n%3===0?'#d1c2a044':'#03040566';q.fillRect(xx,yy,1,1);}}
+    if(v===2||v===5){q.strokeStyle='#05060788';q.lineWidth=1;q.beginPath();q.moveTo(14,4);q.lineTo(12,7);q.lineTo(15,9);q.lineTo(13,12);q.stroke();}
     if(v===0||v===3){
       q.fillStyle=th.acc+'88';q.fillRect(7+(v*3)%15,5,2,1);q.fillRect(21-(v*2)%9,10,1,1);
       q.fillStyle='#080b0c88';q.fillRect(12,7,5,1);q.fillRect(18,8,3,1);
@@ -1605,7 +1641,8 @@ function drawDrop(x,y,d,now){
   g.fill();
 
   let ico='◆';
-  if(d.kind==='cur'&&CUR[d.ck])ico=CUR[d.ck].ico;
+  if(d.kind==='gold')ico='◈';
+  else if(d.kind==='cur'&&CUR[d.ck])ico=CUR[d.ck].ico;
   else if(d.kind==='gem'&&GEMS[d.gk])ico=GEMS[d.gk].ico;
   else if(d.kind==='sup')ico='✦';
   else if(d.kind==='flask')ico='⚗';
@@ -2174,6 +2211,7 @@ const ORB_R=26;
 function layoutHUD(){
   const s=32,gap=4,count=6,tot=count*s+(count-1)*gap,x0=(VW-tot)/2,y0=VH-116;
   HUD.skills=Array.from({length:count},(_,i)=>({x:x0+i*(s+gap),y:y0,w:s,h:s}));
+  HUD.upgrade={x:Math.min(VW-18,x0+tot+15),y:y0+15};
   const fw=42,fh=48,fg=10,ft=FLASKS.length*fw+(FLASKS.length-1)*fg,fx=(VW-ft)/2,fy=VH-55;
   HUD.flasks=Array.from({length:FLASKS.length},(_,i)=>({x:fx+i*(fw+fg),y:fy,w:fw,h:fh}));
 }
@@ -2265,7 +2303,7 @@ function drawHUD(now){
 
   // Маленький светящийся плюс — сигнал свободного очка пассивок без рамки и текста.
   if(pointsAvail()>0){
-    const ux=VW/2,uy=68;
+    const ux=HUD.upgrade.x,uy=HUD.upgrade.y;
     g.save();g.globalCompositeOperation='lighter';g.shadowColor='#d7ae69';g.shadowBlur=9;
     g.beginPath();g.arc(ux,uy,9,0,Math.PI*2);g.fillStyle='rgba(27,19,10,.88)';g.fill();
     g.strokeStyle='#d9b36f';g.lineWidth=1.5;g.stroke();
@@ -2450,8 +2488,8 @@ function renderTownNpc(id){
   const n=TOWN_NPCS[id];if(!n||!S)return;
   const ids=NPC_QUESTS[id]||[];
   let h=`<div class="wrap town-dialog">
-    <div class="row" style="align-items:center;gap:12px">
-      <div class="por" style="color:${n.color};border:1px solid ${n.color}">${n.name[0]}</div>
+    <div class="row" style="align-items:center;gap:12px;border-bottom:1px solid #80613a;padding-bottom:12px">
+      <div class="por" style="color:${n.color};border:1px solid ${n.color}"><img style="width:44px;height:54px;object-fit:contain;image-rendering:pixelated" src="${(NPC_SPR[id]||SPR.witch).toDataURL()}" alt=""></div>
       <div style="flex:1"><h1 style="margin:0">${n.name}</h1><small>${n.role}</small></div>
       <button onclick="closePanel()">✕</button>
     </div>
@@ -2532,7 +2570,7 @@ function renderCharList(){
   CHARS.forEach(c=>{
     const cl=CLASSES[c.cls];
     h+=`<div class="char-card">
-      <div class="por" style="color:${cl.tint||'#f0d8a4'}">${cl.n[0]}</div>
+      <div class="por"><img style="width:46px;height:54px;object-fit:contain;image-rendering:pixelated" src="${CLS_SPR[c.cls].toDataURL()}" alt=""></div>
       <div class="info">
         <b>${esc(c.name)}</b>
         <span>${esc(cl.n)} · ур. ${c.state.lvl} · ${ZONES[c.state.zone]?.n||'—'}</span>
@@ -2545,6 +2583,7 @@ function renderCharList(){
   for(const k in CLASSES){
     const c=CLASSES[k];
     h+=`<button class="cls-card cls-${k}${newCls===k?' sel':''}" onclick="newCls='${k}';renderCharList()">
+      <img style="position:absolute;left:5px;bottom:0;width:58px;height:92px;object-fit:contain;image-rendering:pixelated" src="${CLS_SPR[k].toDataURL()}" alt="">
       <b>${esc(c.n)} <span class="class-en">${esc(c.t)}</span></b><small>${esc(c.d)}</small>
       <small class="class-attrs">СИЛ ${c.str} · ЛОВ ${c.agi} · ИНТ ${c.int}</small>
       <small class="class-gems">СТАРТ: ${c.gems.map(gm=>GEMS[gm].n).join(' · ')}</small></button>`;
@@ -2597,10 +2636,6 @@ function renderCharSheet(){
   const cl=CLASSES[S.cls];
   const b=bonuses();
   renderGearStrip();
-  const slots=[
-    {k:'weapon',n:'Оружие'},{k:'armor',n:'Броня'},
-    {k:'ring',n:'Кольцо'},{k:'amulet',n:'Амулет'}
-  ];
   let h=`<div class="wrap">
     <h1>${esc(cl.n)} · ур. ${S.lvl}</h1>
     <p>${pointsAvail()} очков пассивок · 💰 ${S.gold} · Убито: ${S.kills}</p>
@@ -2623,27 +2658,10 @@ function renderCharSheet(){
       <div class="cur-card">🩸 Вампиризм: ${b.leech}%</div>
       <div class="cur-card">🛡 Броня: ${b.armor}%</div>
     </div>
-    <h2>Экипировка</h2>
-    <p style="font-size:11px;color:#a89a7e">Клик по слоту — покажет сумку для этого типа</p>
-    <div class="eq-grid">`;
-  for(const sl of slots){
-    const it=S.eq[sl.k];
-    if(it){
-      const cr=RAR[it.rarity]||RAR.normal
-      h+=`<div class="eq-slot" style="--ic:${cr.c}" onclick="showEquipOptions('${sl.k}')">
-        <small>${sl.n}</small>
-        <b>${it.ico||'◆'} ${esc(it.name)}</b>
-        <small style="color:#c2b397">${it.aff.map(a=>esc(a.n)).join(' · ')}</small>
-      </div>`;
-    } else {
-      h+=`<div class="eq-slot" onclick="showEquipOptions('${sl.k}')">
-        <small>${sl.n}</small>
-        <div class="empty">— пусто —</div>
-        <small style="color:#827562">нажми, чтобы надеть</small>
-      </div>`;
-    }
-  }
-  h+=`</div></div>`;
+    <h2>Снаряжение</h2>
+    <p style="font-size:11px;color:#a89a7e">Все предметы — в одной сумке, без отдельных вкладок по типам.</p>
+    <div class="row"><button onclick="openPanel('inv')">Открыть инвентарь</button></div>
+  </div>`;
   $('panel').innerHTML=h;
   $('panel').style.display='block';
   panelOpen='menu';
@@ -3101,7 +3119,7 @@ cv.addEventListener('pointerdown',e=>{
     if(x>=fl.x&&x<=fl.x+fl.w&&y>=fl.y&&y<=fl.y+fl.h){lastWorldTap=0;useFlask(i);return;}
   }
   if(x<=Math.min(144,VW*.45)&&y>=89&&y<=124){lastWorldTap=0;openPanel('map');return;}
-  if(pointsAvail()>0&&Math.hypot(x-VW/2,y-68)<=17){lastWorldTap=0;openPanel('tree');return;}
+  if(pointsAvail()>0&&HUD.upgrade&&Math.hypot(x-HUD.upgrade.x,y-HUD.upgrade.y)<=17){lastWorldTap=0;openPanel('tree');return;}
 
   if(zoneDef.town){
     const ox=VW/2-camX,oy=VH/2-camY;
