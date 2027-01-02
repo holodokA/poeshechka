@@ -518,7 +518,7 @@ const CLASSES={
   shadow:{n:'Тень',t:'Shadow',spr:'shadow',tint:'#2f6f6f',str:8,agi:14,int:12,hp:100,mana:72,gems:['double_strike','fireball'],d:'Клинок из тьмы'}
 };
 const CLS_SPR={};
-function forgeClassSprite(base,tint,role){const c=document.createElement('canvas');c.width=base.width*2+10;c.height=base.height*2+4;const x=c.getContext('2d');x.imageSmoothingEnabled=false;x.drawImage(base,0,0,c.width,c.height);const metal='#b7a17b',shadow='#171310',glint='#ead7aa';x.fillStyle=shadow;x.fillRect(8,17,16,2);x.fillRect(10,25,12,2);x.fillStyle=tint;x.fillRect(7,16,5,7);x.fillRect(20,16,5,7);x.fillRect(10,19,12,7);x.fillStyle=metal;x.fillRect(7,16,5,2);x.fillRect(20,16,5,2);x.fillRect(11,19,10,1);x.fillStyle=glint;x.fillRect(14,20,3,2);if(['marauder','duelist','templar'].includes(role)){x.fillStyle=shadow;x.fillRect(25,11,2,22);x.fillRect(23,10,6,3);x.fillStyle=metal;x.fillRect(26,12,1,17);x.fillRect(24,9,4,2);}else if(['ranger','shadow'].includes(role)){x.strokeStyle=metal;x.lineWidth=2;x.beginPath();x.moveTo(26,8);x.quadraticCurveTo(35,21,26,34);x.stroke();x.strokeStyle='#e7d8b8';x.lineWidth=1;x.beginPath();x.moveTo(26,8);x.lineTo(26,34);x.stroke();}else{x.fillStyle='#b9a0d8';x.fillRect(26,9,2,21);x.fillStyle='#e8d7a4';x.fillRect(24,8,6,3);x.fillStyle=tint;x.fillRect(25,5,4,3);}x.fillStyle=metal;x.fillRect(12,28,8,2);x.fillStyle='#8c3429';x.fillRect(15,27,3,3);x.strokeStyle=glint;x.lineWidth=1;x.strokeRect(8,18,16,8);return c;}
+function forgeClassSprite(base,tint,role){const c=document.createElement('canvas');c.width=base.width*2+10;c.height=base.height*2+4;const x=c.getContext('2d');x.imageSmoothingEnabled=false;x.drawImage(base,0,0,base.width*2,base.height*2);const metal='#b7a17b',shadow='#171310',glint='#ead7aa';x.fillStyle=shadow;x.fillRect(8,17,16,2);x.fillRect(10,25,12,2);x.fillStyle=tint;x.fillRect(7,16,5,7);x.fillRect(20,16,5,7);x.fillRect(10,19,12,7);x.fillStyle=metal;x.fillRect(7,16,5,2);x.fillRect(20,16,5,2);x.fillRect(11,19,10,1);x.fillStyle=glint;x.fillRect(14,20,3,2);if(['marauder','duelist','templar'].includes(role)){x.fillStyle=shadow;x.fillRect(25,11,2,22);x.fillRect(23,10,6,3);x.fillStyle=metal;x.fillRect(26,12,1,17);x.fillRect(24,9,4,2);}else if(['ranger','shadow'].includes(role)){x.strokeStyle=metal;x.lineWidth=2;x.beginPath();x.moveTo(26,8);x.quadraticCurveTo(35,21,26,34);x.stroke();x.strokeStyle='#e7d8b8';x.lineWidth=1;x.beginPath();x.moveTo(26,8);x.lineTo(26,34);x.stroke();}else{x.fillStyle='#b9a0d8';x.fillRect(26,9,2,21);x.fillStyle='#e8d7a4';x.fillRect(24,8,6,3);x.fillStyle=tint;x.fillRect(25,5,4,3);}x.fillStyle=metal;x.fillRect(12,28,8,2);x.fillStyle='#8c3429';x.fillRect(15,27,3,3);x.strokeStyle=glint;x.lineWidth=1;x.strokeRect(8,18,16,8);return c;}
 for(const k in CLASSES)CLS_SPR[k]=forgeClassSprite(tintSpr(SPR[CLASSES[k].spr],CLASSES[k].tint,.38),CLASSES[k].tint,k);
 // У жителей Заставы собственные оттенки одежды, чтобы силуэты не путались с классами игрока.
 const NPC_SPR={
@@ -1333,10 +1333,10 @@ function basicAttack(){
   if(P.atkCd>0)return;
   const t=nearest(P.x,P.y,52);
   if(!t)return;
-  const d=(8+statVal('str')*.9+(B.flat||0)*.5)*(1+S.lvl*.05)*(1+(B.dmg||0)/100);
-  P.atkCd=1.15;P.atk=.25;P.face=(t.x-P.x)-(t.y-P.y)>0?1:-1;
+  const d=(8+statVal('str')*.9+(B.flat||0)*.5)*(1+S.lvl*.05)*(1+((B.dmg||0)+(B.melee||0))/100);
+  P.atkCd=1.15/(1+Math.max(-50,Number(B.spd)||0)/100);P.atk=.25;P.face=(t.x-P.x)-(t.y-P.y)>0?1:-1;
   sfx('blade');
-  hit(t,d,null);
+  hit(t,d,{k:'cleave',sup:[]});
   fx.push({x:P.x,y:P.y,t:.18,arc:Math.atan2(t.y-P.y,t.x-P.x),R:42,c:'#e8e0cc'});
 }
 function hurt(d){
