@@ -683,9 +683,13 @@ function freshState(cls){
 }
 function normState(st){
   if(!st)return;
-  st.tree=Array.isArray(st.tree)?st.tree:[];st.inv=Array.isArray(st.inv)?st.inv:[];st.cur=st.cur||{};st.gemBag=Array.isArray(st.gemBag)?st.gemBag:[];st.supBag=Array.isArray(st.supBag)?st.supBag:[];
+  st.tree=Array.isArray(st.tree)?st.tree:[];
+  // Preserve old passive allocations after the former vitality branch was renamed to life.
+  st.tree=Array.from(new Set(st.tree.map(id=>/^vit[1-4]$/.test(id)?'life'+id.slice(3):id)));
+  st.inv=Array.isArray(st.inv)?st.inv:[];st.cur=st.cur||{};st.gemBag=Array.isArray(st.gemBag)?st.gemBag:[];st.supBag=Array.isArray(st.supBag)?st.supBag:[];
   st.eq=st.eq||{weapon:null,armor:null,ring:null,amulet:null};
   st.gems=Array.isArray(st.gems)&&st.gems.length===5?st.gems:[null,null,null,null,null];
+  for(let i=0;i<st.gems.length;i++)if(st.gems[i]&&typeof st.gems[i]==='object')st.gems[i].sup=Array.isArray(st.gems[i].sup)?st.gems[i].sup.filter(k=>!!SUPPORTS[k]):[];
   // Фляги: миграция со старого формата
   if(!Array.isArray(st.flasks)) st.flasks=FLASKS.map(f=>f.ch);
   st.flasks=st.flasks.slice(0,FLASKS.length);
