@@ -885,10 +885,10 @@ function genWorld(z){
     vendors.push({x:-10*T,y:-1*T});
   }
   // Береговые обломки, водоросли и кости — декор первой локации Акта I.
-  if(z.id==='twilight'){
+  if(z.id==='twilight'||z.id==='coast'){
     const cells=Array.from(map).map(key=>key.split(',').map(Number))
       .filter(([a,b])=>Math.hypot(a*T-sx,b*T-sy)>100 && Math.hypot(a*T-ex,b*T-ey)>54);
-    const features=['wreck','wreck','wreck','driftwood','bones','kelp','driftwood','kelp','bones','driftwood','kelp','wreck','bones','driftwood','kelp','driftwood','bones','kelp','wreck','driftwood','kelp','bones','driftwood','wreck'];
+    const features=z.id==='coast'?['wreck','driftwood','kelp','net','bones','barrel','kelp','wreck','net','driftwood','shells','barrel','bones','kelp','net','wreck','driftwood','shells','bones','barrel']:['wreck','wreck','wreck','driftwood','bones','kelp','driftwood','kelp','bones','driftwood','kelp','wreck','bones','driftwood','kelp','driftwood','bones','kelp','wreck','driftwood','kelp','bones','driftwood','wreck'];
     for(let n=0;n<features.length&&cells.length;n++){
       const at=ri(0,cells.length-1),cell=cells.splice(at,1)[0];
       props.push({x:cell[0]*T+rr(-8,8),y:cell[1]*T+rr(-8,8),shoreFeature:features[n],seed:rr(0,100)});
@@ -980,11 +980,12 @@ function spawnDrop(x,y,rarity,forceKind,forceId){
     rarityKey='rare';
   }else if(has(CUR,rarityKey)&&!kind){
     kind='cur';itemId=rarityKey;rarityKey='rare';
+  }else if(rarityKey==='flask'&&!kind){kind='flask';rarityKey='unique';
   }else if(['gem','sup','super'].includes(rarityKey)&&!kind){
     kind=rarityKey;rarityKey=kind==='gem'?'magic':'unique';
   }
   if(kind&&has(CUR,kind)&&!itemId){itemId=kind;kind='cur';}
-  if(!['cur','gem','sup','super','equip',null].includes(kind))kind='equip';
+  if(!['cur','gem','sup','super','flask','equip',null].includes(kind))kind='equip';
   if(!kind)kind=Math.random()<.26?'cur':'equip';
 
   const ang=Math.random()*6.28,sp=16+Math.random()*22;
@@ -1007,6 +1008,10 @@ function spawnDrop(x,y,rarity,forceKind,forceId){
     const support=SUPPORTS[sk]||SUPPORTS[ks[0]];
     d={id:uid++,kind:'sup',sk,x,y,z:8,vx:Math.cos(ang)*sp,vy:Math.sin(ang)*sp,vz:42,t:0,
       c:'#b78cff',beam:'#8a4cff',h:76,name:support.n,rarity:'unique'};
+  }else if(kind==='flask'){
+    const fk=itemId==='mp'?'mp':'hp',life=fk==='hp';
+    d={id:uid++,kind:'flask',fk,x,y,z:8,vx:Math.cos(ang)*sp,vy:Math.sin(ang)*sp,vz:42,t:0,
+      c:life?'#d94c55':'#5f9fe0',beam:life?'#ed6570':'#72b8f5',h:86,name:life?'Улучшенная фляга жизни':'Улучшенная фляга маны',rarity:'unique'};
   }else if(kind==='super'){
     d={id:uid++,kind:'super',gk:'super_ash',x,y,z:8,vx:Math.cos(ang)*sp,vy:Math.sin(ang)*sp,vz:42,t:0,
       c:'#ff5e2a',beam:'#ff3300',h:104,name:GEMS.super_ash.n,rarity:'unique'};
@@ -1045,6 +1050,7 @@ function dropLoot(m){
   if(m.rare){
     spawnDrop(m.x,m.y,Math.random()<.22?'rare':'magic');
     if(Math.random()<.16)spawnDrop(m.x+6,m.y-4,'magic');
+    if(Math.random()<.08)spawnDrop(m.x+7,m.y-5,'flask','flask',Math.random()<.5?'hp':'mp');
     return;
   }
   // На ранних актах добыча редкая: вещи не должны сыпаться с каждого моба.
@@ -1057,6 +1063,7 @@ function dropLoot(m){
   if(Math.random()<rareChance)spawnDrop(m.x-5,m.y,'rare');
   if(Math.random()<Math.min(.035,.006+tier*.002))spawnDrop(m.x,m.y+5,'rare','cur');
   if(Math.random()<.00025+tier*.00015)spawnDrop(m.x,m.y-5,'unique','sup');
+  if(Math.random()<.0012+tier*.0003)spawnDrop(m.x+4,m.y-5,'flask','flask',Math.random()<.5?'hp':'mp');
 }
 
 /* ============ БОЙ ============ */
@@ -1335,6 +1342,10 @@ function update(dt){
       }else if(d.kind==='sup'){
         S.supBag.push(d.sk);
         say('Камень поддержки: '+d.name);
+      }else if(d.kind==='flask'){
+        const idx=d.fk==='mp'?1:0,key=d.fk==='mp'?'mp':'hp';S.flaskUpgrades=S.flaskUpgrades||{hp:0,mp:0};
+        if(S.flaskUpgrades[key]<2)S.flaskUpgrades[key]++;S.flasks[idx]=flaskMax(idx);
+        say('Улучшена фляга: '+(key==='hp'?'жизни':'маны'));
       }else if(d.kind==='super'){
         S.super={k:d.gk,lv:1};
         if(!S.superHintSeen){say('Пепельный Разлом: двойной тап или шестой слот');S.superHintSeen=true;saveCur(true);}else say('ПЕПЕЛЬНЫЙ РАЗЛОМ!');
@@ -1499,7 +1510,8 @@ function drawDrop(x,y,d,now){
   if(d.kind==='cur'&&CUR[d.ck])ico=CUR[d.ck].ico;
   else if(d.kind==='gem'&&GEMS[d.gk])ico=GEMS[d.gk].ico;
   else if(d.kind==='sup')ico='✦';
-  else if(d.kind==='super')ico='💥';
+  else if(d.kind==='flask')ico='⚗';
+  else if(d.kind==='super')ico='✦';
   else if(d.kind==='equip'&&d.item&&d.item.ico)ico=d.item.ico;
 
   g.font='10px "Inter",Arial,sans-serif';
@@ -1532,10 +1544,10 @@ function draw(){
   const ox=Math.round(VW/2-camX+(Math.random()-.5)*shake);
   const oy=Math.round(VH/2-camY+(Math.random()-.5)*shake);
 
-  if(S.zone==='twilight'||S.zone==='watch'){
+  if(S.zone==='twilight'||S.zone==='watch'||S.zone==='coast'){
     const sea=g.createLinearGradient(0,0,0,VH);
-    sea.addColorStop(0,S.zone==='watch'?'#17232a':'#101d24');
-    sea.addColorStop(.48,S.zone==='watch'?'#202a2d':'#172a30');
+    sea.addColorStop(0,S.zone==='watch'?'#17232a':S.zone==='coast'?'#10212a':'#101d24');
+    sea.addColorStop(.48,S.zone==='watch'?'#202a2d':S.zone==='coast'?'#19313a':'#172a30');
     sea.addColorStop(1,'#080e13');
     g.fillStyle=sea;g.fillRect(0,0,VW,VH);
     g.save();g.globalAlpha=S.zone==='watch'?.14:.24;g.lineWidth=1;
@@ -1753,6 +1765,12 @@ function draw(){
         g.beginPath();g.arc(x,y-5,4,0,Math.PI*2);g.fill();g.stroke();
         g.fillRect(x-11,y-2,21,2);g.fillRect(x-7,y-5,3,7);g.fillRect(x+4,y-5,3,7);
         g.fillStyle='#292522';g.fillRect(x-2,y-6,1,1);g.fillRect(x+1,y-6,1,1);
+      }else if(m.shoreFeature==='net'){
+        g.strokeStyle='#9c9076';g.lineWidth=1;g.beginPath();g.moveTo(x-12,y-8);g.lineTo(x+12,y+3);g.moveTo(x-10,y+3);g.lineTo(x+9,y-9);g.moveTo(x-5,y-7);g.lineTo(x-2,y+1);g.moveTo(x+3,y-3);g.lineTo(x+6,y+2);g.stroke();
+      }else if(m.shoreFeature==='barrel'){
+        g.fillStyle='#57402a';g.fillRect(x-5,y-10,10,10);g.strokeStyle='#a17b51';g.lineWidth=1;g.strokeRect(x-5,y-10,10,10);g.fillRect(x-6,y-8,12,1);g.fillRect(x-6,y-3,12,1);
+      }else if(m.shoreFeature==='shells'){
+        g.fillStyle='#c2b59b';g.beginPath();g.arc(x-4,y-2,3,Math.PI,0);g.arc(x+4,y-2,3,Math.PI,0);g.fill();
       }else{
         g.strokeStyle='#527b70';g.lineWidth=2;g.beginPath();
         g.moveTo(x,y+2);g.quadraticCurveTo(x-8,y-7,x-4,y-14);
@@ -2537,7 +2555,7 @@ function equipAndBack(i,slot){
 function renderGems(){
   if(!S){renderCharList();return;}
   let h=`<div class="wrap">
-    <h1>💎 Камни умений</h1>
+    <h1>Камни умений</h1>
     <div class="row"><button onclick="closePanel()">← Назад в игру</button></div>
     ${S.starterChoice?`<div class="item-card" style="border:1px solid #c9963a;margin:12px 0"><h2>Первый выбор изгнанника</h2><p>До встречи с Хиллоком выбери третий камень. Его можно заменить в любой момент, установив другой камень в слот хотбара.</p><div class="acts">${['poison_arrow','molten_burst','storm_burst'].map(k=>{const x=GEMS[k];return `<button onclick="chooseStarterGem('${k}')" style="border-color:${x.c};color:${x.c}">${x.ico} ${x.n}<small style="display:block">${x.t} · урон ${x.dmg} · КД ${x.cd}s · мана ${x.mana}</small></button>`}).join('')}</div></div>`:''}
     <h2>Активные (хотбар)</h2>
