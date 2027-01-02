@@ -1204,7 +1204,7 @@ function calcDmg(gem,extraFlat){
   if(gem.sup&&gem.sup.indexOf('multi')>=0)mult*=.8;
   return base*mult;
 }
-function gemDescription(k){const D={ground_slam:'Разбивает землю перед изгнанником и поражает врагов вокруг.',cleave:'Широкий рубящий удар по противникам перед персонажем.',double_strike:'Два быстрых удара по ближайшей цели.',burning_arrow:'Выпускает горящую стрелу, наносящую урон огнём.',rain_of_arrows:'Обрушивает град стрел на группу врагов.',fireball:'Запускает огненный снаряд по ближайшему противнику.',ice_nova:'Взрыв холода вокруг персонажа, поражающий врагов рядом.',frostbolt:'Ледяной снаряд с высоким уроном.',arc:'Молния перескакивает между несколькими врагами.',lightning_strike:'Удар оружием, усиленный молнией.',poison_arrow:'Ядовитая стрела поражает выбранную цель.',molten_burst:'Взрыв расплавленного пепла вокруг персонажа.',storm_burst:'Электрический разряд поражает цепочку противников.',super_ash:'Мощный пепельный взрыв. Расходует много маны.'};return D[k]||'Активный камень умения изгнанника.';}
+function gemDescription(k){const D={ground_slam:'Разбивает землю перед изгнанником и поражает врагов вокруг.',cleave:'Широкий рубящий удар по противникам перед персонажем.',double_strike:'Два быстрых удара по ближайшей цели.',burning_arrow:'Горящая стрела поджигает цель: периодический урон огнём.',rain_of_arrows:'Обрушивает град стрел на группу врагов.',fireball:'Огненный снаряд поджигает поражённую цель.',ice_nova:'Взрыв холода вокруг персонажа замедляет врагов.',frostbolt:'Ледяной снаряд замедляет цель.',arc:'Цепная молния шокирует врага: он получает больше урона.',lightning_strike:'Удар оружием, усиленный молнией, накладывает шок.',poison_arrow:'Ядовитая стрела накладывает длительное отравление.',molten_burst:'Взрыв расплавленного пепла поджигает врагов.',storm_burst:'Электрический разряд шокирует цепочку противников.',super_ash:'Мощный пепельный взрыв. Расходует много маны.'};return D[k]||'Активный камень умения изгнанника.';}
 function showSkillInfo(i){const gm=i===5?(S&&S.super?{k:'super_ash',lv:S.super.lv||1}:null):(S&&S.gems[i]);if(gm&&gm.k){skillTipSlot=i;skillTipUntil=performance.now()+4300;}}
 function castGem(i){
   const gem=S.gems[i];if(!gem||!gem.k)return false;
@@ -1427,7 +1427,7 @@ function update(dt){
     m.flash-=dt;m.atk-=dt;
     m.igniteT=Math.max(0,(m.igniteT||0)-dt);m.poisonT=Math.max(0,(m.poisonT||0)-dt);
     m.chillT=Math.max(0,(m.chillT||0)-dt);m.shockT=Math.max(0,(m.shockT||0)-dt);
-    m.igniteTick=(m.igniteTick||.5)-dt;m.poisonTick=(m.poisonTick||1)-dt;
+    m.igniteTick=(m.igniteTick??.5)-dt;m.poisonTick=(m.poisonTick??1)-dt;
     if(m.igniteT>0&&m.igniteTick<=0){m.igniteTick=.55;hit(m,(m.igniteD||0)*.28,null);}
     if(m.hp>0&&m.poisonT>0&&m.poisonTick<=0){m.poisonTick=.9;hit(m,(m.poisonD||0)*.30,null);}
     const ex=P.x-m.x,ey=P.y-m.y,e=Math.hypot(ex,ey)||1;
@@ -1987,7 +1987,12 @@ function draw(){
       g.fillStyle=aura;g.fillRect(x-28,y-41,56,56);
       g.restore();
     }
-    if(m.rare||m.elite){g.strokeStyle='#ffe04d';g.lineWidth=1;g.beginPath();g.ellipse(x,y,9,4.5,0,0,7);g.stroke();}
+    if(m.rare||m.elite){
+      const eliteColor=m.affix==='quick'?'#9de9f2':m.affix==='armored'?'#e4d3a0':m.affix==='volatile'?'#ff8b42':m.affix==='blighted'?'#b98be8':'#ffe04d';
+      g.save();g.globalCompositeOperation='lighter';g.globalAlpha=.55+.18*Math.sin(now*5+m.x);
+      g.strokeStyle=eliteColor;g.lineWidth=1.4;g.beginPath();g.ellipse(x,y-7,13,7,0,0,Math.PI*2);g.stroke();
+      g.fillStyle=eliteColor;g.fillRect(x-1,y-29,2,2);g.restore();
+    }
     const flip=(P.x-P.y)>(m.x-m.y)?1:-1;
     const lunge=m.atk>0?Math.round(Math.sin(m.atk*6.28)*4):0;
     const spr=SPR[m.spr]||SPR.zombie;
@@ -2020,10 +2025,16 @@ function draw(){
 
   for(const s of shots){
     const p=iso(s.x,s.y),x=Math.round(p[0]+ox),y=Math.round(p[1]+oy)-12;
-    g.save();g.globalCompositeOperation='lighter';g.shadowColor=s.c;g.shadowBlur=7;
-    g.fillStyle=s.c;g.fillRect(x-2,y-2,5,5);g.shadowBlur=0;
-    g.fillStyle='#fff';g.fillRect(x-1,y-1,2,2);
-    g.fillStyle=s.c+'99';g.fillRect(x-4,y+2,2,2);g.restore();
+    g.save();g.globalCompositeOperation='lighter';g.shadowColor=s.c;g.shadowBlur=s.element==='cold'?11:7;
+    if(s.element==='cold'){
+      g.translate(x,y);g.rotate(Math.PI/4);g.fillStyle=s.c;g.fillRect(-3,-3,6,6);g.fillStyle='#e8fbff';g.fillRect(-1,-1,2,2);
+      g.strokeStyle='#d5faff';g.lineWidth=1;g.beginPath();g.moveTo(-7,0);g.lineTo(7,0);g.moveTo(0,-7);g.lineTo(0,7);g.stroke();
+    }else{
+      g.fillStyle=s.c;g.fillRect(x-2,y-2,5,5);g.shadowBlur=0;
+      g.fillStyle='#fff';g.fillRect(x-1,y-1,2,2);
+      g.fillStyle=s.c+'99';g.fillRect(x-4,y+2,2,2);
+    }
+    g.restore();
   }
 
   g.save();g.translate(ox,oy);
