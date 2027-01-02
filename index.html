@@ -926,7 +926,7 @@ function resetToTown(){
   deathLoss=0;
   ensureP();
   P.hp=maxHp();P.mana=maxMana();
-  S.flasks[0]=Math.max(Number(S.flasks[0])||0,Math.ceil(flaskMax(0)*.75));
+  S.flasks[0]=Math.max(Number(S.flasks[0])||0,Math.round(flaskMax(0)*.75));
   enterZone(S.wp.watch?'watch':'twilight');
   saveCur(true);
 }
