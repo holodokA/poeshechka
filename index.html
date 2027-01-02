@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <title>Пепельный Изгнанник · Акт I</title>
@@ -10,14 +10,14 @@
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;overflow:hidden;background:#040305;color:#e3dac7;font:15px 'Inter',Arial,sans-serif;font-synthesis:none;text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:#040305;color:#e3dac7;font:15px 'Inter',Arial,sans-serif;font-synthesis:none;text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased}
 body{letter-spacing:.01em}
 button,input{font-family:inherit;line-height:1.25;font-synthesis:none}
 canvas#c{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges;touch-action:none;z-index:1}
-#top{position:fixed;top:calc(8px + env(safe-area-inset-top));left:8px;display:flex;gap:3px;z-index:6;padding:5px;background:linear-gradient(180deg,rgba(27,24,20,.97),rgba(5,5,5,.97));border:1px solid #786344;outline:1px solid #080706;box-shadow:0 3px 12px #000d,inset 0 1px #e1c28a33,inset 0 -2px #000}
-#top:before{content:"";position:absolute;inset:2px;border:1px solid #403323;pointer-events:none}
-#top button{position:relative;width:31px;height:33px;min-width:31px;padding:0;font:700 15px "Pixelify Sans",serif;display:grid;place-items:center;border-radius:0;background:linear-gradient(145deg,#34302a 0%,#151310 48%,#080807 100%);border:1px solid #776246;box-shadow:inset 0 0 0 1px #000,0 1px 2px #000;color:#c9b895;text-shadow:0 1px #000}
-#top button.on{border-color:#e4c27d;color:#fff0c8;background:linear-gradient(145deg,#59472e,#21170d 65%,#0d0a07)}
+#top{position:fixed;top:calc(8px + env(safe-area-inset-top));left:8px;display:flex;gap:4px;z-index:6;padding:3px;background:rgba(8,7,6,.68);border:1px solid rgba(151,119,76,.38);box-shadow:0 2px 9px #0009;backdrop-filter:blur(4px)}
+#top:before{display:none}
+#top button{position:relative;width:34px;height:34px;min-width:34px;padding:0;font:700 15px "Pixelify Sans",serif;display:grid;place-items:center;border-radius:0;background:transparent;border:0;box-shadow:none;color:#c9b895;text-shadow:0 1px #000}
+#top button.on{color:#fff0c8;background:rgba(159,112,52,.22);box-shadow:inset 0 -2px #c79b58}
 button{font:600 14px 'Inter',Arial,sans-serif;color:#e8d7b4;background:linear-gradient(180deg,#302a21 0%,#1d1811 48%,#0c0907 100%);
  border:1px solid #7a5c33;border-radius:2px;padding:9px 8px;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,220,150,.14),inset 0 -1px 0 rgba(0,0,0,.5),0 2px 0 #050303;text-shadow:0 1px 2px #000}
 button:active{transform:translateY(1px)}
@@ -100,7 +100,7 @@ input{width:100%;padding:10px 11px;border:1px solid #67502f;background:#090807;c
 .tabs button{flex:1;padding:8px 4px;font-size:12px}
 .tabs button.on{border-color:#e8c47a;color:#fff3d0}
 svg{width:100%;display:block;margin:auto;touch-action:manipulation}
-.quest{padding:8px 9px;border-left:3px solid #9d7745;background:#0f0b08;margin:6px 0;font-size:12px}
+.quest{padding:7px 0;border:0;border-bottom:1px solid rgba(135,108,68,.22);background:transparent;margin:5px 0;font-size:12px}
 .quest b{color:#e8c98a;display:block;font-size:13px}
 .quest.done{border-left-color:#3c6e47;opacity:.6}
 .gem-slot{width:56px;height:56px;display:grid;place-items:center;font-size:22px;border:2px solid #4a3a20;background:#0c0907;position:relative;cursor:pointer}
@@ -706,9 +706,9 @@ function saveCur(force){
 const T=32;
 const iso=(x,y)=>[(x-y)*.5,(x+y)*.25];
 let P=null,mobs=[],drops=[],shots=[],fx=[],pt=[],decals=[],dead=[],props=[],chests=[],vendors=[],map=new Set(),goal=null;
-let camX=0,camY=0,shake=0,uid=1,zoneDef=ZONES.twilight;
+let camX=0,camY=0,shake=0,uid=1,zoneDef=ZONES.twilight,deathLoss=0;
 let joy=null,tapMove=null,pointerDownPos=null,pointerDragged=false,pendingWorldMove=null,pendingShopTarget=null,skillPress=null,skillPressTimer=null,skillTipSlot=-1,skillTipUntil=0,keys={},msg='',msgT=0,paused=true,selectedCur=null,selectedGemSlot=-1,pendingNode=null,deathT=0;
-let gcd=[0,0,0,0,0],dashCd=0,dashIFrames=0,autoFlaskT=0,lastDropT=0,superCd=0,lastWorldTap=0;
+let gcd=[0,0,0,0,0],dashCd=0,dashIFrames=0,lastDropT=0,superCd=0,lastWorldTap=0;
 let B={dmg:0,hp:0,mana:0,crit:0,cdr:0,spd:0,leech:0,aoe:0,armor:0,flat:0};
 
 function say(m){ msg=m; msgT=2.5; }
@@ -874,9 +874,11 @@ function enterZone(id){
   saveCur(true);
 }
 function resetToTown(){
-  S.xp=Math.floor(S.xp*.9);
+  S.xp=Math.max(0,S.xp-deathLoss);
+  deathLoss=0;
   ensureP();
   P.hp=maxHp();P.mana=maxMana();
+  S.flasks[0]=Math.max(Number(S.flasks[0])||0,Math.ceil(FLASKS[0].max*.75));
   enterZone(S.wp.watch?'watch':'twilight');
   saveCur(true);
 }
@@ -1258,18 +1260,13 @@ function update(dt){
   superCd=Math.max(0,superCd-dt);
   P.atk-=dt;P.dash-=dt;
   for(let i=0;i<5;i++)gcd[i]=Math.max(0,gcd[i]-dt);
-  autoFlaskT-=dt;
-
   let dx=(keys.d?1:0)-(keys.a?1:0),dy=(keys.s?1:0)-(keys.w?1:0);if(joy){dx=(joy.x-joy.sx)/34;dy=(joy.y-joy.sy)/34;}
   const raw=Math.min(1,Math.hypot(dx,dy)),moveSpeed=150*(1+(B.spd||0)/100)*(P.buffSpd>0?1.45:1);
   if(keys[' '])doDash();
   if(raw>.08){pendingShopTarget=null;const wx=dx/2+dy,wy=dy-dx/2,l=Math.hypot(wx,wy)||1;moveEnt(P,wx/l*moveSpeed*dt,wy/l*moveSpeed*dt);P.step+=dt*11;if(Math.abs(dx)>.1)P.face=dx>0?1:-1;if(!joy)tapMove=null;}
   else if(tapMove&&!joy){const tx=tapMove.x-P.x,ty=tapMove.y-P.y,dist=Math.hypot(tx,ty);if(dist<8)tapMove=null;else{const vx=tx/(dist||1),vy=ty/(dist||1),oldX=P.x,oldY=P.y;moveEnt(P,vx*moveSpeed*dt,vy*moveSpeed*dt);if(P.x===oldX&&P.y===oldY)tapMove=null;else{P.step+=dt*11;P.face=vx-vy>0?1:-1;}}}
 
-  // Авто-фляга: только HP
-  if(autoFlaskT<=0&&P.hp/maxHp()<.35){
-    if(S.flasks[0]>0){ useFlask(0); autoFlaskT=.6; }
-  }
+  // Фляги применяются только по явному нажатию игрока.
 
   // Камни срабатывают только от отдельного нажатия; удержание не запускает автоповтор.
   basicAttack();
@@ -1387,7 +1384,8 @@ function update(dt){
     deathT=1.35;
     keys={};joy=null;
     sfx('death');
-    say('ВЫ ПОГИБЛИ — потеряно 10% текущего опыта. Возвращение в Заставу…');
+    deathLoss=Math.floor(Math.max(0,S.xp)*.10);
+    say('ВЫ ПОГИБЛИ — потеряно '+deathLoss+' опыта. Возвращение в Заставу…');
     saveCur(true);
   }
 }
@@ -1882,11 +1880,15 @@ function draw(){
 
   drawHUD(now);
   if(deathT>0){
-    g.fillStyle='rgba(12,0,2,.62)';g.fillRect(0,0,VW,VH);
-    g.textAlign='center';g.textBaseline='middle';
-    g.font='700 25px "Inter",Arial,sans-serif';g.fillStyle='#160507';g.fillText('ВЫ ПОГИБЛИ',VW/2+2,VH/2-5);
-    g.fillStyle='#d94b4b';g.fillText('ВЫ ПОГИБЛИ',VW/2,VH/2-7);
-    g.font='12px "Inter",Arial,sans-serif';g.fillStyle='#e7d6c7';g.fillText('Возвращение в Заставу…',VW/2,VH/2+20);
+    g.fillStyle='rgba(7,0,2,.76)';g.fillRect(0,0,VW,VH);
+    const fade=Math.min(1,(1.35-deathT)*2.8);
+    g.textAlign='center';g.textBaseline='middle';g.globalAlpha=fade;
+    g.font='700 24px "Pixelify Sans",serif';g.shadowColor='#7b1518';g.shadowBlur=13;
+    g.fillStyle='#c9554f';g.fillText('ВЫ ПОГИБЛИ',VW/2,VH/2-22);g.shadowBlur=0;
+    g.font='10px "Inter",Arial,sans-serif';g.fillStyle='#e4d1bf';g.fillText('Потеря опыта: −'+deathLoss+' XP',VW/2,VH/2+5);
+    g.fillStyle='#ad9a81';g.fillText('Возвращение в Заставу Львиного Глаза…',VW/2,VH/2+23);
+    g.fillStyle='#3b3028';g.fillRect(VW*.25,VH/2+40,VW*.5,2);g.fillStyle='#a64c3c';g.fillRect(VW*.25,VH/2+40,VW*.5*(1-deathT/1.35),2);
+    g.globalAlpha=1;
   }
 }
 
@@ -1894,9 +1896,9 @@ function draw(){
 let HUD={skills:[],flasks:[]};
 const ORB_R=26;
 function layoutHUD(){
-  const s=32,gap=5,count=6,tot=count*s+(count-1)*gap,x0=(VW-tot)/2,y0=VH-112;
+  const s=32,gap=4,count=6,tot=count*s+(count-1)*gap,x0=(VW-tot)/2,y0=VH-116;
   HUD.skills=Array.from({length:count},(_,i)=>({x:x0+i*(s+gap),y:y0,w:s,h:s}));
-  const fw=25,fh=29,fg=5,ft=FLASKS.length*fw+(FLASKS.length-1)*fg,fx=(VW-ft)/2,fy=VH-38;
+  const fw=34,fh=39,fg=9,ft=FLASKS.length*fw+(FLASKS.length-1)*fg,fx=(VW-ft)/2,fy=VH-47;
   HUD.flasks=Array.from({length:FLASKS.length},(_,i)=>({x:fx+i*(fw+fg),y:fy,w:fw,h:fh}));
 }
 function drawOrb(cx,cy,r,ratio,col,col2){
@@ -1975,25 +1977,24 @@ function drawHUD(now){
   g.textAlign='left';
   g.fillText(zoneDef.n,bx+4,by+bh+21);
 
-  // Активное задание остаётся на экране, а не теряется внутри карты.
+  // Задание без отдельной панели: только лаконичная строка в мире.
   const activeQuest=QUESTS.find(q=>S.quests[q.id]&&S.quests[q.id].accepted&&!S.quests[q.id].done);
-  const qx=6,qy=89,qw=Math.min(138,VW*.43),qh=33;
-  g.fillStyle='rgba(5,5,5,.80)';g.fillRect(qx,qy,qw,qh);
-  g.strokeStyle='#8e7045';g.strokeRect(qx+.5,qy+.5,qw-1,qh-1);
-  g.font='700 7px "Inter",Arial,sans-serif';g.textAlign='left';g.textBaseline='top';g.fillStyle='#d7b778';
-  g.fillText(activeQuest?'ЖУРНАЛ ЗАДАНИЙ':'ЖУРНАЛ · ПУСТО',qx+5,qy+4);
   if(activeQuest){
-    g.fillStyle='#f0dfbf';g.fillText(activeQuest.n,qx+5,qy+14,qw-10);
-    g.fillStyle='#9f9279';g.fillText(activeQuest.d,qx+5,qy+23,qw-10);
+    const qx=6,qy=91,qw=Math.min(138,VW*.43);
+    g.font='700 7px "Inter",Arial,sans-serif';g.textAlign='left';g.textBaseline='top';
+    g.fillStyle='#d7b778';g.fillText('ЗАДАНИЕ',qx,qy);
+    g.fillStyle='#f0dfbf';g.fillText(activeQuest.n,qx,qy+10,qw);
+    g.fillStyle='#a99b84';g.fillText(activeQuest.d,qx,qy+20,qw);
   }
 
-  // Постоянный сигнал о доступном очке: нажатием открывается древо пассивок.
+  // Маленький светящийся плюс — сигнал свободного очка пассивок без рамки и текста.
   if(pointsAvail()>0){
-    const uw=Math.min(154,VW*.48),ux=VW/2-uw/2,uy=58,uh=25;
-    g.fillStyle='rgba(15,10,5,.92)';g.fillRect(ux,uy,uw,uh);
-    g.strokeStyle='#e2bd73';g.lineWidth=1.5;g.strokeRect(ux+.5,uy+.5,uw-1,uh-1);
-    g.font='700 8px "Inter",Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#ffe2a0';
-    g.fillText('✦ БИЛД ДОСТУПЕН · '+pointsAvail()+' ОЧК.',VW/2,uy+uh/2);
+    const ux=VW/2,uy=68;
+    g.save();g.globalCompositeOperation='lighter';g.shadowColor='#d7ae69';g.shadowBlur=9;
+    g.beginPath();g.arc(ux,uy,9,0,Math.PI*2);g.fillStyle='rgba(27,19,10,.88)';g.fill();
+    g.strokeStyle='#d9b36f';g.lineWidth=1.5;g.stroke();
+    g.beginPath();g.moveTo(ux-4,uy);g.lineTo(ux+4,uy);g.moveTo(ux,uy-4);g.lineTo(ux,uy+4);g.stroke();
+    g.restore();
   }
 
   // Камни умений в массивных железных гнёздах с цветной оправой.
@@ -2650,7 +2651,7 @@ function renderMap(){
   for(const n of ACT1){
     const z=ZONES[n.id];
     const isCur=S.zone===n.id;
-    const unlocked=z.town||S.wp[n.id]||n.id==='twilight';
+    const unlocked=z.town||S.wp[n.id]||n.id==='twilight'||(S.zone==='watch'&&n.id==='coast');
     const col=unlocked?(isCur?'#ffe04d':'#8a6c3a'):'#3a2a1a';
     svg+=`<circle cx="${n.x}" cy="${n.y}" r="${isCur?14:10}" fill="${unlocked?col+'55':'#1a120e'}" stroke="${col}" stroke-width="${isCur?3:2}"
       style="cursor:${unlocked?'pointer':'default'}" onclick="${unlocked?`goZone('${n.id}')`:''}"/>`;
@@ -2665,12 +2666,14 @@ function renderMap(){
     <div class="row"><button onclick="closePanel()">← Назад в игру</button></div>
     ${svg}
     <h2>Задания</h2>`;
-  for(const q of QUESTS){
-    const state=S.quests[q.id]||{},done=!!state.done,accepted=!!state.accepted;
+  const visibleQuests=QUESTS.filter(q=>S.quests[q.id]?.accepted||S.quests[q.id]?.done);
+  if(!visibleQuests.length)h+='<p>В журнале пока нет принятых заданий.</p>';
+  for(const q of visibleQuests){
+    const state=S.quests[q.id]||{},done=!!state.done;
     h+=`<div class="quest${done?' done':''}">
-      <b>${done?'✓ ':accepted?'◆ ':'○ '}${q.n}</b>
+      <b>${done?'✓ ':'◆ '}${q.n}</b>
       <span>${q.d}</span>
-      <small style="color:${done?'#80c98b':accepted?'#d6b77a':'#a99b84'}">${done?'Выполнено':accepted?'Принято':'Не принято'}</small>
+      <small style="color:${done?'#80c98b':'#d6b77a'}">${done?'Выполнено':'В процессе'}</small>
     </div>`;
   }
   h+=`</div>`;
@@ -2681,7 +2684,7 @@ function renderMap(){
 function goZone(id){
   if(!ZONES[id])return;
   const z=ZONES[id];
-  if(!z.town && !S.wp[id] && id!=='twilight'){
+  if(!z.town && !S.wp[id] && id!=='twilight' && !(S.zone==='watch'&&id==='coast')){
     sfx('deny');
     say('Сначала пройди эту зону');
     return;
@@ -2786,8 +2789,6 @@ function keyDown(e){
   else if(k==='a'||k==='arrowleft'||k==='ф')keys.a=1;
   else if(k==='d'||k==='arrowright'||k==='в')keys.d=1;
   else if(k===' ')keys[' ']=1;
-  else if(k==='1')useFlask(0);
-  else if(k==='2')useFlask(1);
   else if(k==='q')trySuper();
   else if(k==='e')interactTownNpc();
   else if(k==='escape')closePanel();
@@ -2829,7 +2830,7 @@ cv.addEventListener('pointerdown',e=>{
     if(x>=fl.x&&x<=fl.x+fl.w&&y>=fl.y&&y<=fl.y+fl.h){lastWorldTap=0;useFlask(i);return;}
   }
   if(x<=Math.min(144,VW*.45)&&y>=89&&y<=124){lastWorldTap=0;openPanel('map');return;}
-  if(pointsAvail()>0&&x>=VW/2-82&&x<=VW/2+82&&y>=55&&y<=88){lastWorldTap=0;openPanel('tree');return;}
+  if(pointsAvail()>0&&Math.hypot(x-VW/2,y-68)<=17){lastWorldTap=0;openPanel('tree');return;}
 
   if(zoneDef.town){
     const ox=VW/2-camX,oy=VH/2-camY;
