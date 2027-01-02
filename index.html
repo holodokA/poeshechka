@@ -1962,7 +1962,7 @@ function draw(){
       const spr=CLS_SPR[S.cls]||SPR.marauder;
       const moving=!!(keys.w||keys.a||keys.s||keys.d||joy||tapMove);
       const bob=moving?Math.sin(P.step)*2.1:Math.sin(now*2.4)*.65;
-      drawHumanoid(x,y,spr,P.face<0,-Math.abs(bob));
+      drawHumanoid(x,y,spr,P.face<0,-Math.abs(bob),.72);
       if(P.dash>0){g.globalAlpha=.35;drawHumanoid(x+5,y,SPR.ranger,P.face<0,0);g.globalAlpha=1;}
       continue;
     }
@@ -2942,7 +2942,7 @@ function renderTree(){
   for(const n of TREE){const br=BRANCHES.find(b=>b.id===n.b),pos=coords[n.b][n.i-1],taken=S.tree.includes(n.id),reqOk=treeNodeUnlocked(n),can=!taken&&reqOk&&pts>0,r=n.keystone?21:n.big?17:10,fill=taken?br.col:can?br.col+'77':'#17120e',stroke=taken?'#fff0c8':can?'#f0d18a':'#59452d';
     svg+='<g style="cursor:'+(can?'pointer':'default')+'" onclick="'+(can?'takeNode(\''+n.id+'\')':'')+'"><circle cx="'+pos[0]+'" cy="'+pos[1]+'" r="'+(r+3)+'" fill="#080706"/><circle cx="'+pos[0]+'" cy="'+pos[1]+'" r="'+r+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+(taken?3:2)+'"/><text x="'+pos[0]+'" y="'+(pos[1]+4)+'" text-anchor="middle" font-size="'+(n.big||n.keystone?12:9)+'" fill="#f3e5c7" pointer-events="none">'+esc(n.keystone?'✦':n.big?'◆':n.n[0])+'</text><title>'+esc(n.n)+' · '+esc(n.d||('+'+n.v+' '+n.stat))+'</title></g>';}
   svg+='</svg>';
-  const labels=BRANCHES.map(br=>'<span style="color:'+br.col+'">● '+esc(br.nm)+'</span>').join(' · ');
+  const labels=BRANCHES.map(br=>'<span title="'+esc(br.desc||br.nm)+'" style="color:'+br.col+'">● '+esc(br.nm)+'</span>').join(' · ');
   const starts=(TREE_CLASS_START[S.cls]||[]).map(id=>BRANCHES.find(b=>b.id===id)?.nm).filter(Boolean).join(' · ');
   let h='<div class="wrap tree-wrap"><h1>Пассивное древо изгнанника</h1><p>Большая сеть специализаций: урон, стихии, критические удары и выживание.</p><p>Старт класса: <b style="color:#f0d18a">'+esc(starts)+'</b> · Свободно: <b style="color:#ffe2a0">'+pts+'</b></p><div class="row"><button onclick="closePanel()">← Назад в игру</button></div><div class="tree-viewport">'+svg+'</div><p class="tree-legend">'+labels+'</p><div class="tree-key-legend"><span>● Малый узел</span><span>◆ Большая специализация</span><span>✦ Ключевая пассивка</span></div><h2>Изученные умения ('+S.tree.length+'/'+TREE.length+')</h2>';
   if(!S.tree.length)h+='<p>Выбери подсвеченный узел, чтобы начать собирать билд.</p>';else S.tree.forEach(id=>{const n=TREE_MAP[id];if(n)h+='<div class="cur-card" style="margin:4px 0">◈ '+esc(n.n)+' · <span style="color:#ffe04d">'+esc(n.d||('+'+n.v+' '+n.stat))+'</span></div>';});
