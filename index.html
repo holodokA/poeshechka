@@ -134,8 +134,9 @@ svg{width:100%;display:block;margin:auto;touch-action:manipulation}
 .hotbar-row{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
 #err{position:fixed;inset:0;z-index:99;background:#0a0505f2;color:#ffb3a0;padding:20px;font:12px monospace;overflow:auto;display:none;white-space:pre-wrap}
 @media(min-width:700px){#panel{left:50%;right:auto;width:min(760px,100%);transform:translateX(-50%);border-left:1px solid #493723;border-right:1px solid #493723}}
-.tree-viewport{width:100%;overflow-x:auto;overflow-y:hidden;padding:4px 0 10px;overscroll-behavior-x:contain;scrollbar-color:#6d5130 #090706}
-.tree-viewport svg{width:540px;max-width:none;margin:8px auto;background:radial-gradient(circle at 50% 50%,#1a120b,#080706);border:0;border-radius:0}
+ .tree-viewport{width:100%;overflow:auto;max-height:68vh;padding:4px 0 10px;overscroll-behavior:contain;touch-action:pan-x pan-y;scrollbar-color:#6d5130 #090706}
+.tree-wrap{max-width:900px!important}.tree-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:7px 12px;font-size:11px}.tree-key-legend{display:flex;justify-content:center;flex-wrap:wrap;gap:12px;color:#b9a17c;font-size:10px;margin:8px 0 16px}.tree-viewport svg{background:radial-gradient(circle at 50% 50%,#342317 0,#17100b 38%,#080706 78%);border:1px solid #76562f;box-shadow:inset 0 0 35px #000b,0 8px 30px #0008;border-radius:50%;}
+ .tree-viewport svg{width:min(760px,94vw);min-width:680px;max-width:none;margin:8px auto;background:radial-gradient(circle at 50% 50%,#1a120b,#080706);border:0;border-radius:0}
 .tree-viewport{width:100%;overflow-x:auto;overflow-y:hidden;padding:4px 0 10px;overscroll-behavior-x:contain;scrollbar-color:#6d5130 #090706}
 .tree-viewport svg{width:540px;max-width:none;margin:8px auto;background:radial-gradient(circle at 50% 50%,#1a120b,#080706);border:0;border-radius:0}
 .cinematic{position:fixed;inset:0;z-index:30;display:none;overflow:hidden;background:#050609;color:#eadcc4}
@@ -517,7 +518,8 @@ const CLASSES={
   shadow:{n:'Тень',t:'Shadow',spr:'shadow',tint:'#2f6f6f',str:8,agi:14,int:12,hp:100,mana:72,gems:['double_strike','fireball'],d:'Клинок из тьмы'}
 };
 const CLS_SPR={};
-for(const k in CLASSES)CLS_SPR[k]=tintSpr(SPR[CLASSES[k].spr],CLASSES[k].tint,.38);
+function forgeClassSprite(base,tint,role){const c=document.createElement('canvas');c.width=base.width*2;c.height=base.height*2;const x=c.getContext('2d');x.imageSmoothingEnabled=false;x.drawImage(base,0,0,c.width,c.height);const metal='#b7a17b',shadow='#171310',glint='#ead7aa';x.fillStyle=shadow;x.fillRect(8,17,16,2);x.fillRect(10,25,12,2);x.fillStyle=tint;x.fillRect(7,16,5,7);x.fillRect(20,16,5,7);x.fillRect(10,19,12,7);x.fillStyle=metal;x.fillRect(7,16,5,2);x.fillRect(20,16,5,2);x.fillRect(11,19,10,1);x.fillStyle=glint;x.fillRect(14,20,3,2);if(['marauder','duelist','templar'].includes(role)){x.fillStyle=shadow;x.fillRect(25,11,2,22);x.fillRect(23,10,6,3);x.fillStyle=metal;x.fillRect(26,12,1,17);x.fillRect(24,9,4,2);}else if(['ranger','shadow'].includes(role)){x.strokeStyle=metal;x.lineWidth=2;x.beginPath();x.moveTo(26,8);x.quadraticCurveTo(35,21,26,34);x.stroke();x.strokeStyle='#e7d8b8';x.lineWidth=1;x.beginPath();x.moveTo(26,8);x.lineTo(26,34);x.stroke();}else{x.fillStyle='#b9a0d8';x.fillRect(26,9,2,21);x.fillStyle='#e8d7a4';x.fillRect(24,8,6,3);x.fillStyle=tint;x.fillRect(25,5,4,3);}x.fillStyle=metal;x.fillRect(12,28,8,2);x.fillStyle='#8c3429';x.fillRect(15,27,3,3);x.strokeStyle=glint;x.lineWidth=1;x.strokeRect(8,18,16,8);return c;}
+for(const k in CLASSES)CLS_SPR[k]=forgeClassSprite(tintSpr(SPR[CLASSES[k].spr],CLASSES[k].tint,.38),CLASSES[k].tint,k);
 // У жителей Заставы собственные оттенки одежды, чтобы силуэты не путались с классами игрока.
 const NPC_SPR={
   tarkleigh:tintSpr(SPR.marauder,'#b88a45',.48),
@@ -662,6 +664,42 @@ const TREE=[
 const TREE_MAP={};TREE.forEach(n=>TREE_MAP[n.id]=n);
 const TREE_REQ={};TREE.forEach(n=>{TREE_REQ[n.id]=n.i>1?n.b+(n.i-1):null;});
 
+
+// Новые крылья дерева: отдельные кластеры под физические, стихийные и DoT-билды.
+BRANCHES.push(
+{id:'melee',ang:0,col:'#d56b3d',nm:'Ближний бой',desc:'Удары и пробивание брони'},
+{id:'bow',ang:-Math.PI/3,col:'#82a84b',nm:'Луки',desc:'Снаряды, пробивание и меткость'},
+{id:'lightning',ang:Math.PI/3,col:'#7db8db',nm:'Молнии',desc:'Шок и критические разряды'},
+{id:'fire',ang:2*Math.PI/3,col:'#e36c36',nm:'Огонь',desc:'Поджог и огненный урон'},
+{id:'cold',ang:Math.PI,col:'#68b8e8',nm:'Холод',desc:'Заморозка и контроль'},
+{id:'poison',ang:4*Math.PI/3,col:'#7cae48',nm:'Яд',desc:'Хаос, яд и длительный урон'}
+);
+const EXTRA_TREE=[
+['melee','melee','Рубака',7,'melee','Стальное лезвие',4,'flat','Рассекающий крит',15,'critMulti','Жажда крови',2,'leech','Несокрушимый натиск',30,'melee'],
+['bow','bow','Тетива',8,'proj','Быстрый выстрел',4,'spd','Глаз сокола',5,'crit','Пробивающий залп',15,'proj','Повелитель стрел',32,'proj'],
+['fire','fire','Угольки',9,'fire','Жар',8,'dot','Пылающее сердце',14,'fire','Поджигатель',12,'ailment','Владыка пепла',35,'fire'],
+['cold','cold','Ледяная кровь',9,'cold','Иней',8,'ailment','Холодная ярость',14,'cold','Ледяной ритм',5,'cdr','Сердце зимы',35,'cold'],
+['lightning','lightning','Статический заряд',9,'lightning','Искра критов',4,'crit','Грозовой фронт',14,'lightning','Перегрузка',12,'ailment','Живой шторм',35,'lightning'],
+['poison','poison','Токсин',9,'chaos','Медленный яд',10,'dot','Сгущённый яд',12,'ailment','Чёрная кровь',16,'chaos','Повелитель гнили',35,'dot']
+];
+for(const row of EXTRA_TREE){const b=row[0];for(let i=0;i<5;i++){const n={id:b+(i+1),b,i:i+1,n:row[2+i*3],v:row[3+i*3],stat:row[4+i*3],d:''};const names={melee:'урона ближнего боя',proj:'урона снарядами',fire:'урона огнём',cold:'урона холодом',lightning:'урона молнией',chaos:'урона хаосом',dot:'постепенного урона',ailment:'урона эффектами',crit:'шанса критического удара',critMulti:'множителя критического урона',spd:'скорости атак и движения',flat:'базового урона',leech:'вампиризма',cdr:'скорости перезарядки'};n.d='+'+n.v+'% '+(names[n.stat]||n.stat)+'.';if(i===4)n.big=true;TREE.push(n);TREE_MAP[n.id]=n;TREE_REQ[n.id]=i?b+i-1:null;}}
+const TREE_CLASS_START={marauder:['str','melee'],duelist:['melee','precision'],ranger:['dex','bow'],shadow:['precision','poison'],witch:['int','fire'],templar:['life','lightning']};
+const TREE_KEYS={
+str5:{n:'Путь войны',d:'+40% ближнего урона, −20% урона заклинаниями.',mods:{melee:40,spell:-20}},
+dex5:{n:'Тень охотника',d:'+30% урона снарядами и +8% скорости.',mods:{proj:30,spd:8}},
+int5:{n:'Архимаг',d:'+35% урона заклинаниями, +10% затрат маны.',mods:{spell:35}},
+life5:{n:'Железный рефлекс',d:'+30% брони, −8% скорости.',mods:{armor:30,spd:-8}},
+occult5:{n:'Алхимик гнили',d:'+40% постепенного урона и +20% хаоса, −10% прямого урона.',mods:{dot:40,chaos:20,dmg:-10}},
+precision5:{n:'Смертельная точность',d:'+20% шанса крита и +25% множителя крита.',mods:{crit:20,critMulti:25}},
+melee5:{n:'Неудержимая ярость',d:'+45% ближнего урона, −15% брони.',mods:{melee:45,armor:-15}},
+bow5:{n:'Один выстрел',d:'+45% урона снарядами, −20% ближнего урона.',mods:{proj:45,melee:-20}},
+fire5:{n:'Сердце пламени',d:'+45% огня, но −20% холода и молнии.',mods:{fire:45,cold:-20,lightning:-20}},
+cold5:{n:'Вечная стужа',d:'+45% холода, но −20% огня.',mods:{cold:45,fire:-20}},
+lightning5:{n:'Громовой фокус',d:'+40% молнии и +6% шанса крита.',mods:{lightning:40,crit:6}},
+poison5:{n:'Владыка токсинов',d:'+50% постепенного урона, +20% хаоса, −10% прямого урона.',mods:{dot:50,chaos:20,dmg:-10}}
+};
+for(const id in TREE_KEYS){const n=TREE_MAP[id];if(n){n.keystone=true;n.big=true;n.n=TREE_KEYS[id].n;n.d=TREE_KEYS[id].d;n.mods=TREE_KEYS[id].mods;}}
+
 const ACHIEVEMENTS=[
   {id:'first_character',n:'Пепел и воля',d:'Создать своего первого изгнанника'},
   {id:'first_boss',n:'Первый трофей',d:'Победить Хиллока на Сумрачном взморье'},
@@ -802,9 +840,9 @@ function ensureP(){
 
 /* ============ БОНУСЫ ============ */
 function bonuses(){
-  const b={dmg:0,hp:0,mana:0,crit:0,cdr:0,spd:0,leech:0,aoe:0,armor:0,flat:0};
+  const b={dmg:0,hp:0,mana:0,crit:0,critMulti:0,cdr:0,spd:0,leech:0,aoe:0,armor:0,flat:0,melee:0,proj:0,spell:0,fire:0,cold:0,lightning:0,chaos:0,dot:0,ailment:0};
   if(!S)return b;
-  for(const id of S.tree){const n=TREE_MAP[id];if(n)b[n.stat]=(b[n.stat]||0)+n.v;}
+  for(const id of S.tree){const n=TREE_MAP[id];if(n){if(n.stat)b[n.stat]=(b[n.stat]||0)+n.v;if(n.mods)for(const k in n.mods)b[k]=(b[k]||0)+n.mods[k];}}
   for(const k in S.eq){const it=S.eq[k];if(!it||!it.aff)continue;for(const a of it.aff)if(b[a.k]!=null)b[a.k]+=a.v;}
   return b;
 }
@@ -1151,13 +1189,13 @@ function hit(m,d,gem){
   d*=1-Math.min(.42,Math.max(0,Number(m.armor)||0));
   if(m.shockT>0)d*=1.15;
   const crit=Math.random()<(.05+(B.crit||0)/100);
-  if(crit)d*=(1.7+(B.crit||0)/100);
+  if(crit)d*=(1.7+(B.critMulti||0)/100);
   m.hp-=d;wake(m);m.flash=.12;
   if(gem&&gem.k){
     if(['fireball','burning_arrow','molten_burst','super_ash'].includes(gem.k)){
-      m.igniteT=Math.max(m.igniteT||0,2.8);m.igniteD=Math.max(m.igniteD||0,d*.22);m.igniteTick=.45;
+      m.igniteT=Math.max(m.igniteT||0,2.8);m.igniteD=Math.max(m.igniteD||0,d*.22*(1+((B.dot||0)+(B.ailment||0))/100));m.igniteTick=.45;
     }else if(gem.k==='poison_arrow'){
-      m.poisonT=Math.max(m.poisonT||0,4.2);m.poisonD=Math.max(m.poisonD||0,d*.14);m.poisonTick=.8;
+      m.poisonT=Math.max(m.poisonT||0,4.2);m.poisonD=Math.max(m.poisonD||0,d*.14*(1+((B.dot||0)+(B.ailment||0)+(B.chaos||0))/100));m.poisonTick=.8;
     }else if(['ice_nova','frostbolt'].includes(gem.k)){
       m.chillT=Math.max(m.chillT||0,2.6);
     }else if(['arc','storm_burst','lightning_strike'].includes(gem.k)){
@@ -1231,7 +1269,9 @@ function calcDmg(gem,extraFlat){
   let base=(G.dmg+gem.lv*2.5+(B.flat||0)+(extraFlat||0));
   if(gem.sup&&gem.sup.indexOf('added')>=0)base+=8;
   base*=1+statVal(G.scale)*.012;
-  let mult=(1+S.lvl*.05)*(1+(B.dmg||0)/100);
+  const skillType=G.t==='shot'||G.t==='rain'?'proj':G.t==='melee'?'melee':'spell';
+  const element=['fireball','burning_arrow','molten_burst','super_ash'].includes(gem.k)?'fire':['ice_nova','frostbolt'].includes(gem.k)?'cold':['arc','storm_burst','lightning_strike'].includes(gem.k)?'lightning':gem.k==='poison_arrow'?'chaos':'';
+  let mult=(1+S.lvl*.05)*(1+((B.dmg||0)+(B[skillType]||0)+(element?(B[element]||0):0))/100);
   if(gem.sup&&gem.sup.indexOf('power')>=0)mult*=1.35;
   if(gem.sup&&gem.sup.indexOf('multi')>=0)mult*=.8;
   return base*mult;
@@ -2890,20 +2930,22 @@ function equipGem(i,slot){
 /* --- Дерево пассивок --- */
 function renderTree(){
   if(!S){renderCharList();return;}
-  const pts=pointsAvail(),cx=270,cy=270,radii=[0,42,84,126,168,210],coords={};
+  const pts=pointsAvail(),cx=380,cy=380,radii=[0,52,108,164,220,276],coords={};
   for(const br of BRANCHES){coords[br.id]=[];for(let k=1;k<=5;k++){const a=br.ang,r=radii[k];coords[br.id].push([cx+Math.cos(a)*r,cy+Math.sin(a)*r]);}}
-  let svg='<svg viewBox="0 0 540 540" role="img" aria-label="Пассивное древо">';
+  let svg='<svg viewBox="0 0 760 760" role="img" aria-label="Пассивное древо">';
   for(let k=0;k<5;k++)for(let i=0;i<BRANCHES.length;i++){const a=coords[BRANCHES[i].id][k],b=coords[BRANCHES[(i+1)%BRANCHES.length].id][k];svg+='<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'" stroke="#79634422" stroke-width="2"/>';}
   for(const br of BRANCHES){const a=coords[br.id];svg+='<line x1="'+cx+'" y1="'+cy+'" x2="'+a[0][0]+'" y2="'+a[0][1]+'" stroke="'+br.col+'55" stroke-width="3"/>';for(let k=0;k<4;k++)svg+='<line x1="'+a[k][0]+'" y1="'+a[k][1]+'" x2="'+a[k+1][0]+'" y2="'+a[k+1][1]+'" stroke="'+br.col+'66" stroke-width="3"/>';}
-  svg+='<circle cx="'+cx+'" cy="'+cy+'" r="20" fill="#21180f" stroke="#d4ae6c" stroke-width="3"/><circle cx="'+cx+'" cy="'+cy+'" r="11" fill="#8b6636"/><path d="M270 252v36M252 270h36" stroke="#f2d69a" stroke-width="3"/>';
-  for(const n of TREE){const br=BRANCHES.find(b=>b.id===n.b),pos=coords[n.b][n.i-1],taken=S.tree.includes(n.id),reqOk=!TREE_REQ[n.id]||S.tree.includes(TREE_REQ[n.id]),can=!taken&&reqOk&&pts>0,r=n.big?17:12,fill=taken?br.col:can?br.col+'77':'#17120e',stroke=taken?'#fff0c8':can?'#f0d18a':'#59452d';
-    svg+='<g style="cursor:'+(can?'pointer':'default')+'" onclick="'+(can?'takeNode(\''+n.id+'\')':'')+'"><circle cx="'+pos[0]+'" cy="'+pos[1]+'" r="'+(r+3)+'" fill="#080706"/><circle cx="'+pos[0]+'" cy="'+pos[1]+'" r="'+r+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+(taken?3:2)+'"/><text x="'+pos[0]+'" y="'+(pos[1]+4)+'" text-anchor="middle" font-size="'+(n.big?12:9)+'" fill="#f3e5c7" pointer-events="none">'+esc(n.n[0])+'</text><title>'+esc(n.n)+' · +'+n.v+' '+esc(n.stat)+'</title></g>';}
+  svg+='<circle cx="'+cx+'" cy="'+cy+'" r="26" fill="#21180f" stroke="#d4ae6c" stroke-width="4"/><circle cx="'+cx+'" cy="'+cy+'" r="14" fill="#8b6636"/><path d="M380 360v40M360 380h40" stroke="#f2d69a" stroke-width="4"/>';
+  for(const br of BRANCHES){const p=coords[br.id][0];if((TREE_CLASS_START[S.cls]||[]).includes(br.id))svg+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="20" fill="none" stroke="#f4d68a" stroke-width="2" stroke-dasharray="3 3"/>';}
+  for(const n of TREE){const br=BRANCHES.find(b=>b.id===n.b),pos=coords[n.b][n.i-1],taken=S.tree.includes(n.id),reqOk=!TREE_REQ[n.id]||S.tree.includes(TREE_REQ[n.id]),can=!taken&&reqOk&&pts>0,r=n.keystone?21:n.big?17:10,fill=taken?br.col:can?br.col+'77':'#17120e',stroke=taken?'#fff0c8':can?'#f0d18a':'#59452d';
+    svg+='<g style="cursor:'+(can?'pointer':'default')+'" onclick="'+(can?'takeNode(\''+n.id+'\')':'')+'"><circle cx="'+pos[0]+'" cy="'+pos[1]+'" r="'+(r+3)+'" fill="#080706"/><circle cx="'+pos[0]+'" cy="'+pos[1]+'" r="'+r+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+(taken?3:2)+'"/><text x="'+pos[0]+'" y="'+(pos[1]+4)+'" text-anchor="middle" font-size="'+(n.big||n.keystone?12:9)+'" fill="#f3e5c7" pointer-events="none">'+esc(n.keystone?'✦':n.big?'◆':n.n[0])+'</text><title>'+esc(n.n)+' · '+esc(n.d||('+'+n.v+' '+n.stat))+'</title></g>';}
   svg+='</svg>';
   const labels=BRANCHES.map(br=>'<span style="color:'+br.col+'">● '+esc(br.nm)+'</span>').join(' · ');
-  let h='<div class="wrap"><h1>Древо пассивных умений</h1><p>Связанные пути развития. Каждый следующий узел требует предыдущий в своей ветви.</p><p>Свободных очков: <b style="color:#ffe2a0">'+pts+'</b></p><div class="row"><button onclick="closePanel()">← Назад в игру</button></div><div class="tree-viewport">'+svg+'</div><p>'+labels+'</p><h2>Изученные умения ('+S.tree.length+'/'+TREE.length+')</h2>';
+  const starts=(TREE_CLASS_START[S.cls]||[]).map(id=>BRANCHES.find(b=>b.id===id)?.nm).filter(Boolean).join(' · ');
+  let h='<div class="wrap tree-wrap"><h1>Пассивное древо изгнанника</h1><p>Большая сеть специализаций: урон, стихии, критические удары и выживание.</p><p>Старт класса: <b style="color:#f0d18a">'+esc(starts)+'</b> · Свободно: <b style="color:#ffe2a0">'+pts+'</b></p><div class="row"><button onclick="closePanel()">← Назад в игру</button></div><div class="tree-viewport">'+svg+'</div><p class="tree-legend">'+labels+'</p><div class="tree-key-legend"><span>● Малый узел</span><span>◆ Большая специализация</span><span>✦ Ключевая пассивка</span></div><h2>Изученные умения ('+S.tree.length+'/'+TREE.length+')</h2>';
   if(!S.tree.length)h+='<p>Выбери подсвеченный узел, чтобы начать собирать билд.</p>';else S.tree.forEach(id=>{const n=TREE_MAP[id];if(n)h+='<div class="cur-card" style="margin:4px 0">◈ '+esc(n.n)+' · <span style="color:#ffe04d">+'+n.v+' '+esc(n.stat)+'</span></div>';});
   h+='</div>';
-  if(pendingNode){const n=TREE_MAP[pendingNode],statNames={dmg:'урон',hp:'здоровье',mana:'мана',crit:'шанс критического удара',spd:'скорость',armor:'броня',cdr:'сокращение перезарядки',leech:'вампиризм',aoe:'радиус области',flat:'плоский урон'};h+='<div class="item-card" style="margin-top:12px"><h2>Подтвердить вложение?</h2><b style="color:#f0d8a4">'+esc(n.n)+'</b><p>Эффект: +'+n.v+' '+(statNames[n.stat]||n.stat)+'.</p><div class="acts"><button onclick="confirmNode()">Вложить очко</button><button onclick="cancelNode()">Отмена</button></div></div>';}
+  if(pendingNode){const n=TREE_MAP[pendingNode],statNames={dmg:'урон',hp:'здоровье',mana:'мана',crit:'шанс критического удара',critMulti:'множитель крита',spd:'скорость',armor:'броня',cdr:'перезарядка',leech:'вампиризм',aoe:'радиус области',flat:'базовый урон',melee:'урон ближнего боя',proj:'урон снарядами',spell:'урон заклинаний',fire:'урон огнём',cold:'урон холодом',lightning:'урон молнией',chaos:'урон хаосом',dot:'постепенный урон',ailment:'урон эффектами'};h+='<div class="item-card" style="margin-top:12px"><h2>Подтвердить вложение?</h2><b style="color:#f0d8a4">'+esc(n.n)+'</b><p>'+(n.d||('+'+n.v+' '+(statNames[n.stat]||n.stat)))+'</p><div class="acts"><button onclick="confirmNode()">Вложить очко</button><button onclick="cancelNode()">Отмена</button></div></div>';}
   $('panel').innerHTML=h;$('panel').style.display='block';panelOpen='tree';
 }
 function takeNode(id){
